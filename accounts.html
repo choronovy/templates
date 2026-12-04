@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akun &amp; Koneksi — chronovyr IG-Bot</title>
+  <meta name="description" content="Kelola akun Instagram Bisnis/Creator yang terhubung dengan Meta Graph API dan pantau status token." />
+  <link rel="icon" type="image/png" href="assets/img/chronovyr-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../node_modules/remixicon/fonts/remixicon.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" />
+  <link rel="stylesheet" href="assets/css/style.css?v=4" />
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem('viryo_portfolio_theme');
+      const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+      if (saved === 'light' || (!saved && prefersLight)) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+</head>
+<body data-page="accounts">
+  <div class="bg-ambient" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Dashboard Bot">
+      <div class="sidebar-brand">
+        <div class="brand-logo-wrap"><img src="assets/img/logo-c.png" alt="Logo chronovyr" /></div>
+        <div class="brand-text-col">
+          <div class="brand-name">chronovyr <span class="brand-badge">IG BOT</span></div>
+          <span class="brand-sub">Automation Control</span>
+        </div>
+      </div>
+
+      <div class="ig-account-pill">
+        <div class="ig-avatar"><div class="ig-avatar-inner"><img src="assets/img/chronovyr-icon.png" alt="Avatar" /></div></div>
+        <div class="ig-account-meta">
+          <div id="sidebarHandle" class="ig-handle">@chronovyr.id</div>
+          <div class="ig-status-line"><span id="sidebarPulseDot" class="pulse-dot"></span><span id="sidebarConnText">Graph API Terhubung</span></div>
+        </div>
+      </div>
+
+      <span class="sidebar-section-label">Menu Utama</span>
+      <nav class="sidebar-nav">
+        <a class="nav-item" href="index.html"><i class="ri-dashboard-3-line"></i><span>Ringkasan</span></a>
+        <a class="nav-item" href="rules.html"><i class="ri-robot-2-line"></i><span>Auto-Reply Rules</span><span id="navRulesCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="scheduler.html"><i class="ri-calendar-schedule-line"></i><span>Jadwal Postingan</span><span id="navScheduleCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="inbox.html"><i class="ri-inbox-2-line"></i><span>Live Inbox &amp; Leads</span><span id="navInboxCount" class="nav-count">0</span></a>
+        <a class="nav-item active" href="accounts.html" aria-current="page"><i class="ri-instagram-line"></i><span>Akun &amp; Koneksi</span><span id="navAccountsCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="logs.html"><i class="ri-terminal-box-line"></i><span>Log &amp; Webhooks</span><span id="navLogsCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="settings.html"><i class="ri-settings-4-line"></i><span>Pengaturan &amp; API</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mascot-helper">
+          <img id="mascotSprite" src="assets/img/mascot-happy.png" alt="Maskot chronovyr" />
+          <div class="mascot-helper-text">
+            <strong>Bot Guard Aktif</strong>
+            <span id="mascotQuote">Delay aman 25s • Max 45/jam.</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+          <a href="../index.html" class="back-portfolio-link"><i class="ri-arrow-left-line"></i><span>Portofolio</span></a>
+          <a href="login.html" class="back-portfolio-link" title="Kunci Sesi / Login"><i class="ri-lock-2-line"></i></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Buka Menu"><i class="ri-menu-2-line"></i></button>
+          <div class="page-heading">
+            <h1 class="page-title">Akun Instagram &amp; Koneksi</h1>
+            <p class="page-subtitle">Hubungkan akun Instagram Bisnis/Creator, kelola token akses, dan atur akun aktif utama.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="openCmdBtn" class="cmd-trigger-btn" type="button" title="Buka Navigasi Cepat (Ctrl+K)">
+            <i class="ri-search-line"></i>
+            <span class="cmd-label">Cari cepat...</span>
+            <span class="cmd-kbd">Ctrl+K</span>
+          </button>
+          <div class="bot-master-control">
+            <span id="botStatusBadge" class="bot-status-badge">ENGINE: AKTIF</span>
+            <label class="switch" aria-label="Status Utama Bot">
+              <input id="masterBotToggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Ganti Tema">
+            <i class="ri-sun-line icon-sun"></i>
+            <i class="ri-moon-line icon-moon"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="toolbar-row">
+          <div>
+            <h2 class="card-title">Daftar Akun Terhubung</h2>
+            <p class="card-desc">Setiap akun memakai token Meta Graph API terpisah dan kuota aman tersendiri.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-secondary" type="button" data-open-modal="oauthLinkModal">
+              <i class="ri-links-line"></i>
+              <span>Link Connect OAuth</span>
+            </button>
+            <button class="btn btn-primary" type="button" data-open-modal="connectAccountModal">
+              <i class="ri-user-add-line"></i>
+              <span>Hubungkan Akun IG</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="accountsGrid" class="accounts-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Generate Link OAuth Klien -->
+  <div id="oauthLinkModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="oauthLinkTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="oauthLinkTitle" class="modal-title">Link OAuth Connect (White-Label)</h3>
+        <button class="modal-close" type="button" data-close-modal="oauthLinkModal" aria-label="Tutup"><i class="ri-close-line"></i></button>
+      </div>
+      <p class="card-desc" style="margin-bottom:12px;">Bagikan tautan otorisasi ini kepada klien agar akun Instagram mereka terhubung otomatis ke workspace tanpa perlu kirim password.</p>
+      <div class="endpoint-bar" style="margin-bottom:14px;">
+        <span class="method-badge method-get">GET</span>
+        <span id="oauthConnectUrl">https://api.kevs.my.id/v1/connect/instagram?profile=prof_chronovyr_01</span>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" data-close-modal="oauthLinkModal">Tutup</button>
+        <button id="copyOauthUrlBtn" class="btn btn-primary" type="button"><i class="ri-file-copy-line"></i><span>Salin Tautan OAuth</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Hubungkan Akun IG Baru -->
+  <div id="connectAccountModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="connectAccTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="connectAccTitle" class="modal-title">Hubungkan Akun Instagram</h3>
+        <button class="modal-close" type="button" data-close-modal="connectAccountModal" aria-label="Tutup"><i class="ri-close-line"></i></button>
+      </div>
+      <form id="connectAccountForm" class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="accHandleInput">Username Instagram</label>
+          <input id="accHandleInput" class="form-input" type="text" placeholder="@toko_kamu" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="accRoleInput">Tipe Akun</label>
+          <select id="accRoleInput" class="form-select">
+            <option value="Business">Business Account</option>
+            <option value="Creator">Creator Account</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="accTokenInput">Long-Lived Access Token (Graph API)</label>
+          <input id="accTokenInput" class="form-input" type="password" placeholder="EAAGm0PX4ZCpsBA..." required />
+        </div>
+        <div class="form-group full modal-footer">
+          <button class="btn btn-secondary" type="button" data-close-modal="connectAccountModal">Batal</button>
+          <button class="btn btn-primary" type="submit">Verifikasi &amp; Hubungkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Detail & Tes Koneksi Akun -->
+  <div id="accountDetailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="accDetailTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="accDetailTitle" class="modal-title">Inspeksi Koneksi Akun</h3>
+        <button class="modal-close" type="button" data-close-modal="accountDetailModal" aria-label="Tutup"><i class="ri-close-line"></i></button>
+      </div>
+      <div id="accountDetailBody" class="flow-steps"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" data-close-modal="accountDetailModal">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Konfirmasi Putus Koneksi -->
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box modal-box--sm">
+      <div class="confirm-icon-wrap"><i class="ri-link-unlink-m"></i></div>
+      <h3 id="confirmTitle" class="modal-title" style="margin-bottom:8px;">Putuskan Koneksi Akun?</h3>
+      <p id="confirmDesc" class="confirm-desc">Akun ini akan berhenti menerima auto-reply dari bot sampai dihubungkan kembali.</p>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" data-close-modal="confirmModal">Batal</button>
+        <button id="confirmActionBtn" class="btn btn-primary" style="background: var(--brand-rose); box-shadow:none;" type="button">Ya, Putuskan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="assets/js/app.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log Aktivitas &amp; Webhook — chronovyr IG-Bot</title>
+  <meta name="description" content="Riwayat eksekusi real-time bot Instagram lengkap dengan inspeksi payload JSON dan export log." />
+  <link rel="icon" type="image/png" href="assets/img/chronovyr-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../node_modules/remixicon/fonts/remixicon.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" />
+  <link rel="stylesheet" href="assets/css/style.css?v=4" />
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem('viryo_portfolio_theme');
+      const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+      if (saved === 'light' || (!saved && prefersLight)) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+</head>
+<body data-page="logs">
+  <div class="bg-ambient" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Dashboard Bot">
+      <div class="sidebar-brand">
+        <div class="brand-logo-wrap"><img src="assets/img/logo-c.png" alt="Logo chronovyr" /></div>
+        <div class="brand-text-col">
+          <div class="brand-name">chronovyr <span class="brand-badge">IG BOT</span></div>
+          <span class="brand-sub">Automation Control</span>
+        </div>
+      </div>
+
+      <div class="ig-account-pill">
+        <div class="ig-avatar"><div class="ig-avatar-inner"><img src="assets/img/chronovyr-icon.png" alt="Avatar" /></div></div>
+        <div class="ig-account-meta">
+          <div id="sidebarHandle" class="ig-handle">@chronovyr.id</div>
+          <div class="ig-status-line"><span id="sidebarPulseDot" class="pulse-dot"></span><span id="sidebarConnText">Graph API Terhubung</span></div>
+        </div>
+      </div>
+
+      <span class="sidebar-section-label">Menu Utama</span>
+      <nav class="sidebar-nav">
+        <a class="nav-item" href="index.html"><i class="ri-dashboard-3-line"></i><span>Ringkasan</span></a>
+        <a class="nav-item" href="rules.html"><i class="ri-robot-2-line"></i><span>Auto-Reply Rules</span><span id="navRulesCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="scheduler.html"><i class="ri-calendar-schedule-line"></i><span>Jadwal Postingan</span><span id="navScheduleCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="inbox.html"><i class="ri-inbox-2-line"></i><span>Live Inbox &amp; Leads</span><span id="navInboxCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="accounts.html"><i class="ri-instagram-line"></i><span>Akun &amp; Koneksi</span><span id="navAccountsCount" class="nav-count">0</span></a>
+        <a class="nav-item active" href="logs.html" aria-current="page"><i class="ri-terminal-box-line"></i><span>Log &amp; Webhooks</span><span id="navLogsCount" class="nav-count">0</span></a>
+        <a class="nav-item" href="settings.html"><i class="ri-settings-4-line"></i><span>Pengaturan &amp; API</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mascot-helper">
+          <img id="mascotSprite" src="assets/img/mascot-happy.png" alt="Maskot chronovyr" />
+          <div class="mascot-helper-text">
+            <strong>Bot Guard Aktif</strong>
+            <span id="mascotQuote">Delay aman 25s • Max 45/jam.</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+          <a href="../index.html" class="back-portfolio-link"><i class="ri-arrow-left-line"></i><span>Portofolio</span></a>
+          <a href="login.html" class="back-portfolio-link" title="Kunci Sesi / Login"><i class="ri-lock-2-line"></i></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Buka Menu"><i class="ri-menu-2-line"></i></button>
+          <div class="page-heading">
+            <h1 class="page-title">Log Aktivitas &amp; Webhook</h1>
+            <p class="page-subtitle">Pantau jejak eksekusi bot, klik item log untuk melihat payload JSON webhook.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="openCmdBtn" class="cmd-trigger-btn" type="button" title="Buka Navigasi Cepat (Ctrl+K)">
+            <i class="ri-search-line"></i>
+            <span class="cmd-label">Cari cepat...</span>
+            <span class="cmd-kbd">Ctrl+K</span>
+          </button>
+          <div class="bot-master-control">
+            <span id="botStatusBadge" class="bot-status-badge">ENGINE: AKTIF</span>
+            <label class="switch" aria-label="Status Utama Bot">
+              <input id="masterBotToggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Ganti Tema">
+            <i class="ri-sun-line icon-sun"></i>
+            <i class="ri-moon-line icon-moon"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="toolbar-row">
+          <div class="filter-pills" id="logsFilterGroup">
+            <button class="pill-btn active" type="button" data-log-filter="all">Semua</button>
+            <button class="pill-btn" type="button" data-log-filter="DM">DM</button>
+            <button class="pill-btn" type="button" data-log-filter="KOMENTAR">Komentar</button>
+            <button class="pill-btn" type="button" data-log-filter="POST">Post</button>
+            <button class="pill-btn" type="button" data-log-filter="SYSTEM">Sistem</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="testWebhookBtn" class="btn btn-primary btn-sm" type="button">
+              <i class="ri-webhook-line"></i>
+              <span>Kirim Tes Webhook</span>
+            </button>
+            <button id="exportLogsBtn" class="btn btn-secondary btn-sm" type="button">
+              <i class="ri-download-2-line"></i>
+              <span>Export JSON</span>
+            </button>
+            <button id="clearLogsBtn" class="btn btn-danger-ghost btn-sm" type="button">
+              <i class="ri-delete-bin-6-line"></i>
+              <span>Bersihkan Log</span>
+            </button>
+          </div>
+        </div>
+
+        <article class="card">
+          <div id="fullLogFeed" class="log-feed"></div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Detail Payload Webhook JSON -->
+  <div id="logPayloadModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="logPayloadTitle">
+    <div class="modal-box modal-box--lg">
+      <div class="modal-header">
+        <h3 id="logPayloadTitle" class="modal-title">Detail Event &amp; Webhook JSON</h3>
+        <button class="modal-close" type="button" data-close-modal="logPayloadModal" aria-label="Tutup"><i class="ri-close-line"></i></button>
+      </div>
+      <pre id="logPayloadCode" class="json-code-block"></pre>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="button" data-close-modal="logPayloadModal">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Konfirmasi Bersihkan Log -->
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box modal-box--sm">
+      <div class="confirm-icon-wrap"><i class="ri-delete-bin-6-line"></i></div>
+      <h3 id="confirmTitle" class="modal-title" style="margin-bottom:8px;">Bersihkan Semua Log?</h3>
+      <p id="confirmDesc" class="confirm-desc">Semua riwayat log di tampilan ini akan dihapus.</p>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" data-close-modal="confirmModal">Batal</button>
+        <button id="confirmActionBtn" class="btn btn-primary" style="background: var(--brand-rose); box-shadow:none;" type="button">Ya, Bersihkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="assets/js/app.js?v=4"></script>
+</body>
+</html>

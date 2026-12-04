@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ringkasan Dashboard — chronovyr IG-Bot</title>
+  <meta name="description" content="Dashboard kontrol bot Instagram chronovyr: pantau KPI DM, komentar otomatis, jadwal konten, dan simulator trigger." />
+  <link rel="icon" type="image/png" href="assets/img/chronovyr-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../node_modules/remixicon/fonts/remixicon.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" />
+  <link rel="stylesheet" href="assets/css/style.css?v=4" />
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem('viryo_portfolio_theme');
+      const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+      if (saved === 'light' || (!saved && prefersLight)) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+</head>
+<body data-page="dashboard">
+  <div class="bg-ambient" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Dashboard Bot">
+      <div class="sidebar-brand">
+        <div class="brand-logo-wrap">
+          <img src="assets/img/logo-c.png" alt="Logo chronovyr" />
+        </div>
+        <div class="brand-text-col">
+          <div class="brand-name">
+            chronovyr
+            <span class="brand-badge">IG BOT</span>
+          </div>
+          <span class="brand-sub">Automation Control</span>
+        </div>
+      </div>
+
+      <div class="ig-account-pill">
+        <div class="ig-avatar">
+          <div class="ig-avatar-inner">
+            <img src="assets/img/chronovyr-icon.png" alt="Avatar Akun IG" />
+          </div>
+        </div>
+        <div class="ig-account-meta">
+          <div id="sidebarHandle" class="ig-handle">@chronovyr.id</div>
+          <div class="ig-status-line">
+            <span id="sidebarPulseDot" class="pulse-dot"></span>
+            <span id="sidebarConnText">Graph API Terhubung</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="sidebar-section-label">Menu Utama</span>
+      <nav class="sidebar-nav">
+        <a class="nav-item active" href="index.html" aria-current="page">
+          <i class="ri-dashboard-3-line"></i>
+          <span>Ringkasan</span>
+        </a>
+        <a class="nav-item" href="rules.html">
+          <i class="ri-robot-2-line"></i>
+          <span>Auto-Reply Rules</span>
+          <span id="navRulesCount" class="nav-count">0</span>
+        </a>
+        <a class="nav-item" href="scheduler.html">
+          <i class="ri-calendar-schedule-line"></i>
+          <span>Jadwal Postingan</span>
+          <span id="navScheduleCount" class="nav-count">0</span>
+        </a>
+        <a class="nav-item" href="inbox.html">
+          <i class="ri-inbox-2-line"></i>
+          <span>Live Inbox &amp; Leads</span>
+          <span id="navInboxCount" class="nav-count">0</span>
+        </a>
+        <a class="nav-item" href="accounts.html">
+          <i class="ri-instagram-line"></i>
+          <span>Akun &amp; Koneksi</span>
+          <span id="navAccountsCount" class="nav-count">0</span>
+        </a>
+        <a class="nav-item" href="logs.html">
+          <i class="ri-terminal-box-line"></i>
+          <span>Log &amp; Webhooks</span>
+          <span id="navLogsCount" class="nav-count">0</span>
+        </a>
+        <a class="nav-item" href="settings.html">
+          <i class="ri-settings-4-line"></i>
+          <span>Pengaturan &amp; API</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mascot-helper">
+          <img id="mascotSprite" src="assets/img/mascot-happy.png" alt="Maskot chronovyr" />
+          <div class="mascot-helper-text">
+            <strong>Bot Guard Aktif</strong>
+            <span id="mascotQuote">Delay aman 25s • Max 45/jam.</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+          <a href="../index.html" class="back-portfolio-link">
+            <i class="ri-arrow-left-line"></i>
+            <span>Portofolio</span>
+          </a>
+          <a href="login.html" class="back-portfolio-link" title="Kunci Sesi / Login">
+            <i class="ri-lock-2-line"></i>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Buka Menu">
+            <i class="ri-menu-2-line"></i>
+          </button>
+          <div class="page-heading">
+            <h1 class="page-title">Ringkasan Otomasi</h1>
+            <p class="page-subtitle">Pantau performa auto-reply DM, komentar, antrean konten, dan simulasi trigger.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="openCmdBtn" class="cmd-trigger-btn" type="button" title="Buka Navigasi Cepat (Ctrl+K)">
+            <i class="ri-search-line"></i>
+            <span class="cmd-label">Cari cepat...</span>
+            <span class="cmd-kbd">Ctrl+K</span>
+          </button>
+
+          <button id="liveStreamBtn" class="live-stream-btn" type="button" title="Aktifkan simulasi trafik bot otomatis">
+            <span class="pulse-dot paused"></span>
+            <span>Live Auto</span>
+          </button>
+
+          <div class="bot-master-control" title="Aktifkan atau jeda seluruh mesin bot">
+            <span id="botStatusBadge" class="bot-status-badge">ENGINE: AKTIF</span>
+            <label class="switch" aria-label="Status Utama Bot">
+              <input id="masterBotToggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <button id="simulateEventBtn" class="btn btn-secondary btn-sm" type="button">
+            <i class="ri-flashlight-line"></i>
+            <span>Simulasi Event</span>
+          </button>
+
+          <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Ganti Tema">
+            <i class="ri-sun-line icon-sun"></i>
+            <i class="ri-moon-line icon-moon"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <div class="hero-banner">
+          <div class="hero-banner-info">
+            <h2>Pusat Kendali Instagram Bot</h2>
+            <p>Kelola balasan otomatis komentar &amp; DM berdasarkan kata kunci, atur jadwal unggahan Reels/Carousel, serta pantau lead masuk dari satu panel.</p>
+          </div>
+          <div class="hero-banner-actions">
+            <button class="btn btn-primary" type="button" data-open-modal="ruleModal">
+              <i class="ri-add-line"></i>
+              <span>Buat Rule Baru</span>
+            </button>
+            <button class="btn btn-secondary" type="button" data-open-modal="scheduleModal">
+              <i class="ri-calendar-event-line"></i>
+              <span>Jadwalkan Konten</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card" data-kpi-href="rules.html" title="Klik untuk kelola rule auto-reply DM">
+            <div class="kpi-top">
+              <span class="kpi-label">Balasan DM Otomatis</span>
+              <div class="kpi-icon blue"><i class="ri-chat-smile-3-line"></i></div>
+            </div>
+            <div id="kpiDmCount" class="kpi-value">1.284</div>
+            <div class="kpi-foot">
+              <span class="kpi-trend-up">+14.2%</span>
+              <span>dari minggu lalu &rarr;</span>
+            </div>
+          </article>
+
+          <article class="kpi-card" data-kpi-href="rules.html" title="Klik untuk kelola rule komentar">
+            <div class="kpi-top">
+              <span class="kpi-label">Komentar Terbalas</span>
+              <div class="kpi-icon cyan"><i class="ri-question-answer-line"></i></div>
+            </div>
+            <div id="kpiCommentCount" class="kpi-value">846</div>
+            <div class="kpi-foot">
+              <span class="kpi-trend-up">98.4%</span>
+              <span>akurasi trigger kata kunci &rarr;</span>
+            </div>
+          </article>
+
+          <article class="kpi-card" data-kpi-href="scheduler.html" title="Klik untuk lihat jadwal postingan">
+            <div class="kpi-top">
+              <span class="kpi-label">Post Terjadwal</span>
+              <div class="kpi-icon indigo"><i class="ri-send-plane-2-line"></i></div>
+            </div>
+            <div id="kpiScheduledCount" class="kpi-value">0</div>
+            <div class="kpi-foot">
+              <span id="kpiNextSchedule">Siap dipublikasikan</span>
+            </div>
+          </article>
+
+          <article class="kpi-card" data-kpi-href="settings.html" title="Klik untuk atur rate-limit aman">
+            <div class="kpi-top">
+              <span class="kpi-label">Kesehatan Rate-Limit</span>
+              <div class="kpi-icon emerald"><i class="ri-shield-check-line"></i></div>
+            </div>
+            <div class="kpi-value">99%</div>
+            <div class="kpi-foot">
+              <span class="kpi-trend-up">Aman</span>
+              <span>0 peringatan API hari ini &rarr;</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Chart + Live Simulator -->
+        <div class="dashboard-grid">
+          <article class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="ri-bar-chart-grouped-line"></i></div>
+                <div>
+                  <h3 class="card-title">Aktivitas Interaksi 7 Hari Terakhir</h3>
+                  <p class="card-desc">Gabungan respons DM otomatis &amp; balasan komentar</p>
+                </div>
+              </div>
+              <div class="mini-tab-group" id="chartMetricTabs">
+                <button class="mini-tab active" type="button" data-chart-metric="all">Semua</button>
+                <button class="mini-tab" type="button" data-chart-metric="dm">DM</button>
+                <button class="mini-tab" type="button" data-chart-metric="comment">Komentar</button>
+              </div>
+            </div>
+            <div id="weeklyChart" class="chart-bars" aria-label="Grafik aktivitas mingguan"></div>
+            <div id="chartDetailBar" class="chart-detail-bar">
+              <span><i class="ri-cursor-line"></i> Klik salah satu hari di grafik untuk melihat detail DM &amp; Komentar.</span>
+            </div>
+          </article>
+
+          <article class="card sim-box">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon"><i class="ri-flask-line"></i></div>
+                <div>
+                  <h3 class="card-title">Simulator Trigger Bot</h3>
+                  <p class="card-desc">Uji pencocokan kata kunci dari rule aktif</p>
+                </div>
+              </div>
+              <div class="mini-tab-group" id="simModeTabs">
+                <button class="mini-tab active" type="button" data-sim-mode="DM">DM</button>
+                <button class="mini-tab" type="button" data-sim-mode="Komentar">Komentar</button>
+              </div>
+            </div>
+
+            <div id="simChatWindow" class="sim-chat-window">
+              <div class="chat-bubble incoming">
+                <span class="chat-meta">@calon_klien • Komentar / DM</span>
+                Halo min, info harga jasa pembuatan bot dong!
+              </div>
+              <div class="chat-bubble outgoing">
+                <span class="chat-meta">chronovyr IG-Bot • Auto-Reply</span>
+                Halo! Terima kasih sudah menghubungi chronovyr. Paket pembuatan bot mulai Rp250rb, cek detail di kevs.my.id atau balas "ORDER".
+              </div>
+            </div>
+
+            <div class="sim-chips">
+              <button class="chip-btn" type="button" data-sim-preset="halo min info harga">harga</button>
+              <button class="chip-btn" type="button" data-sim-preset="link portofolio nya mana ya">link</button>
+              <button class="chip-btn" type="button" data-sim-preset="cara order gmn kak">order</button>
+            </div>
+
+            <form id="simForm" class="sim-input-row">
+              <input id="simInput" class="form-input" type="text" placeholder="Ketik pesan / komentar uji..." required />
+              <button class="btn btn-primary" type="submit">
+                <i class="ri-send-plane-fill"></i>
+                <span>Uji</span>
+              </button>
+            </form>
+          </article>
+        </div>
+
+        <!-- Recent Logs -->
+        <article class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="card-icon"><i class="ri-pulse-line"></i></div>
+              <div>
+                <h3 class="card-title">Log Aktivitas Terbaru</h3>
+                <p class="card-desc">5 eksekusi terakhir oleh mesin bot</p>
+              </div>
+            </div>
+            <a class="btn btn-secondary btn-sm" href="logs.html">
+              <span>Lihat Semua Log</span>
+              <i class="ri-arrow-right-line"></i>
+            </a>
+          </div>
+          <div id="dashboardRecentLogs" class="log-feed"></div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah / Edit Rule -->
+  <div id="ruleModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="ruleModalTitle" class="modal-title">Buat Rule Auto-Reply Baru</h3>
+        <button class="modal-close" type="button" data-close-modal="ruleModal" aria-label="Tutup">
+          <i class="ri-close-line"></i>
+        </button>
+      </div>
+      <form id="ruleForm" class="form-grid">
+        <input id="ruleEditId" type="hidden" value="" />
+        <div class="form-group full">
+          <label class="form-label" for="ruleName">Nama Rule</label>
+          <input id="ruleName" class="form-input" type="text" placeholder="Contoh: Auto Balas Tanya Harga" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ruleChannel">Sumber Trigger</label>
+          <select id="ruleChannel" class="form-select">
+            <option value="DM">DM Masuk</option>
+            <option value="Komentar">Komentar Post</option>
+            <option value="Story">Balasan Story</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ruleKeywords">Kata Kunci (pisahkan koma)</label>
+          <input id="ruleKeywords" class="form-input" type="text" placeholder="harga, pricelist, biaya" required />
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="ruleReply">Pesan Balasan Otomatis</label>
+          <textarea id="ruleReply" class="form-textarea" placeholder="Tulis balasan bot ketika kata kunci terdeteksi..." required></textarea>
+        </div>
+        <div class="form-group full modal-footer">
+          <button class="btn btn-secondary" type="button" data-close-modal="ruleModal">Batal</button>
+          <button class="btn btn-primary" type="submit">Simpan Rule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Jadwal Konten -->
+  <div id="scheduleModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="scheduleModalTitle" class="modal-title">Jadwalkan Konten Instagram</h3>
+        <button class="modal-close" type="button" data-close-modal="scheduleModal" aria-label="Tutup">
+          <i class="ri-close-line"></i>
+        </button>
+      </div>
+      <form id="scheduleForm" class="form-grid">
+        <input id="schedEditId" type="hidden" value="" />
+        <div class="form-group full">
+          <label class="form-label" for="schedTitle">Judul Kampanye / Konten</label>
+          <input id="schedTitle" class="form-input" type="text" placeholder="Contoh: Showcase Bot Auto-Reply v2" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="schedType">Format Konten</label>
+          <select id="schedType" class="form-select">
+            <option value="Reels">Reels</option>
+            <option value="Carousel">Carousel</option>
+            <option value="Feed">Feed Single</option>
+            <option value="Story">Story</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="schedDatetime">Waktu Publikasi</label>
+          <input id="schedDatetime" class="form-input" type="datetime-local" required />
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="schedCaption">Caption &amp; Hashtag</label>
+          <textarea id="schedCaption" class="form-textarea" placeholder="Tulis caption konten..." required></textarea>
+        </div>
+        <div class="form-group full modal-footer">
+          <button class="btn btn-secondary" type="button" data-close-modal="scheduleModal">Batal</button>
+          <button class="btn btn-primary" type="submit">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="assets/js/app.js?v=4"></script>
+</body>
+</html>
