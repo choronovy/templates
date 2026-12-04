@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,7 +10,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
 
   <link rel="stylesheet" href="../node_modules/remixicon/fonts/remixicon.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" />
@@ -25,52 +28,105 @@
     })();
   </script>
 </head>
-<body data-page="login">
-  <div class="bg-ambient" aria-hidden="true"></div>
-  <div class="bg-orb bg-orb--1" aria-hidden="true"></div>
-  <div class="bg-orb bg-orb--2" aria-hidden="true"></div>
 
-  <main class="login-shell">
-    <section class="login-card">
-      <div class="login-logo-header">
-        <div class="sidebar-brand" style="padding:0; border:none;">
-          <div class="brand-logo-wrap"><img src="assets/img/logo-c.png" alt="Logo chronovyr" /></div>
-          <div class="brand-text-col">
-            <div class="brand-name">chronovyr <span class="brand-badge">IG BOT</span></div>
-            <span class="brand-sub">Admin Workspace</span>
-          </div>
+<body data-page="login">
+  <main class="login-split">
+    <!-- Left 50%: Awan Sky Animated Visual Panel -->
+    <aside class="login-visual-pane sky-art" aria-label="Tentang chronovyr IG-Bot">
+      <div class="sky" aria-hidden="true">
+        <span class="sky-sun"></span>
+        <svg class="sky-c" viewBox="0 0 120 56"><path d="M22 46h76a16 16 0 0 0 2-32 24 24 0 0 0-46-6A18 18 0 0 0 22 46z"/></svg>
+        <svg class="sky-c" viewBox="0 0 120 56"><path d="M22 46h76a16 16 0 0 0 2-32 24 24 0 0 0-46-6A18 18 0 0 0 22 46z"/></svg>
+        <svg class="sky-c" viewBox="0 0 120 56"><path d="M22 46h76a16 16 0 0 0 2-32 24 24 0 0 0-46-6A18 18 0 0 0 22 46z"/></svg>
+        <svg class="sky-c" viewBox="0 0 120 56"><path d="M22 46h76a16 16 0 0 0 2-32 24 24 0 0 0-46-6A18 18 0 0 0 22 46z"/></svg>
+        <svg class="sky-c" viewBox="0 0 120 56"><path d="M22 46h76a16 16 0 0 0 2-32 24 24 0 0 0-46-6A18 18 0 0 0 22 46z"/></svg>
+      </div>
+      <div class="auth-ground" aria-hidden="true"></div>
+
+      <div class="login-visual-top">
+        <div class="login-visual-brand">
+          <div class="auth-logo-chip"><img class="login-visual-logo-img" src="assets/img/logo-c.png" alt="" /></div>
+          <span>chronovyr</span>
         </div>
-        <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Ganti Tema">
-          <i class="ri-sun-line icon-sun"></i>
-          <i class="ri-moon-line icon-moon"></i>
-        </button>
       </div>
 
-      <h1 class="login-title">Masuk ke Panel Otomasi</h1>
-      <p class="login-sub">Gunakan akun admin workspace untuk mengelola rule auto-reply, jadwal konten, dan koneksi Graph API.</p>
+      <div class="login-visual-main">
+        <span class="login-visual-eyebrow">Instagram Automation</span>
+        <h2 class="login-visual-title">Satu ruang kerja untuk otomasi DM &amp; komentar yang terukur.</h2>
+        <p class="login-visual-desc">Atur balasan kata kunci, jadwal konten, dan batas aman Graph API tanpa konfigurasi rumit.</p>
 
-      <form id="loginForm" class="form-grid">
-        <div class="form-group full">
-          <label class="form-label" for="loginUser">Username Admin</label>
-          <input id="loginUser" class="form-input" type="text" value="admin@chronovyr.id" required />
-        </div>
-        <div class="form-group full">
-          <label class="form-label" for="loginPass">Kata Sandi / PIN Sesi</label>
-          <input id="loginPass" class="form-input" type="password" value="chronovyr123" required />
-        </div>
-        <div class="form-group full" style="margin-top:6px;">
-          <button class="btn btn-primary" type="submit" style="width:100%;">
-            <i class="ri-login-box-line"></i>
+        <ul class="login-visual-points">
+          <li>Balasan otomatis DM &amp; komentar berbasis kata kunci</li>
+          <li>Penjadwalan antrean Reels, Carousel, dan Feed</li>
+          <li>Perlindungan jeda acak agar akun tetap aman</li>
+        </ul>
+      </div>
+
+      <div class="login-visual-foot">
+        <span>@chronovyr.id &bull; Graph API Workspace</span>
+      </div>
+    </aside>
+
+    <!-- Right 50%: Clean Login Form -->
+    <section class="login-form-pane" aria-label="Autentikasi Panel Admin">
+      <button id="themeToggleBtn" class="theme-toggle-btn login-theme-toggle" type="button" aria-label="Ganti Tema">
+        <i class="ri-sun-line icon-sun" aria-hidden="true"></i>
+        <i class="ri-moon-line icon-moon" aria-hidden="true"></i>
+      </button>
+
+      <div class="login-form-inner">
+        <header class="login-header">
+          <div class="login-brand-mark">
+            <img src="assets/img/logo-c.png" alt="Logo chronovyr" />
+          </div>
+          <span class="login-brand-label">chronovyr &bull; Admin Workspace</span>
+          <h1 class="login-title">Masuk ke Panel Otomasi</h1>
+          <p class="login-sub">Kelola auto-reply, jadwal konten, dan koneksi Graph API.</p>
+        </header>
+
+        <form id="loginForm" class="login-form" method="post" action="index.html">
+          <div class="form-group">
+            <label class="form-label" for="loginUser">Email Admin</label>
+            <div class="input-field-wrap">
+              <i class="ri-mail-line input-leading-icon" aria-hidden="true"></i>
+              <input id="loginUser" name="email" class="form-input" type="email" autocomplete="username"
+                spellcheck="false" enterkeyhint="next" value="admin@chronovyr.id" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="loginPass">Kata Sandi / PIN Sesi</label>
+            <div class="input-field-wrap has-trailing">
+              <i class="ri-lock-2-line input-leading-icon" aria-hidden="true"></i>
+              <input id="loginPass" name="password" class="form-input" type="password" autocomplete="current-password"
+                enterkeyhint="done" value="chronovyr123" required />
+              <button id="toggleLoginPass" class="input-trailing-btn" type="button" aria-pressed="false"
+                aria-label="Tampilkan kata sandi">
+                <i class="ri-eye-line" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="login-options-row">
+            <label class="login-check" for="rememberSession">
+              <input id="rememberSession" name="remember" type="checkbox" checked />
+              <span>Ingat sesi</span>
+            </label>
+            <button class="login-inline-link" type="button" data-open-modal="helpLoginModal">Info akses demo</button>
+          </div>
+
+          <button id="loginSubmitBtn" class="btn btn-primary login-submit-btn" type="submit">
             <span>Masuk ke Dashboard</span>
+            <i class="ri-arrow-right-line" aria-hidden="true"></i>
           </button>
-        </div>
-      </form>
+        </form>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; padding-top:14px; border-top:1px solid var(--border-subtle); font-size:0.8rem;">
-        <button class="btn-ghost" type="button" data-open-modal="helpLoginModal">
-          <i class="ri-question-line"></i><span>Bantuan Akses</span>
-        </button>
-        <a href="../index.html" class="card-desc" style="color:var(--text-accent); font-weight:600;">Kembali ke Portofolio</a>
+        <footer class="login-footer">
+          <a href="../index.html" class="login-back-link">
+            <i class="ri-arrow-left-line" aria-hidden="true"></i>
+            <span>Kembali ke Portofolio</span>
+          </a>
+        </footer>
       </div>
     </section>
   </main>
@@ -80,10 +136,12 @@
     <div class="modal-box modal-box--sm">
       <div class="modal-header">
         <h3 id="helpLoginTitle" class="modal-title">Info Sesi Demo Panel</h3>
-        <button class="modal-close" type="button" data-close-modal="helpLoginModal" aria-label="Tutup"><i class="ri-close-line"></i></button>
+        <button class="modal-close" type="button" data-close-modal="helpLoginModal" aria-label="Tutup"><i
+            class="ri-close-line"></i></button>
       </div>
       <p class="confirm-desc">
-        Panel ini berjalan dalam mode pratinjau UI lokal. Anda bisa langsung klik <strong>Masuk ke Dashboard</strong> menggunakan kredensial demo yang sudah terisi.
+        Panel ini berjalan dalam mode pratinjau UI lokal. Anda bisa langsung klik <strong>Masuk ke Dashboard</strong>
+        menggunakan kredensial demo yang sudah terisi.
       </p>
       <div class="modal-footer">
         <button class="btn btn-primary" type="button" data-close-modal="helpLoginModal">Mengerti</button>
@@ -92,6 +150,7 @@
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-  <script src="assets/js/app.js?v=4"></script>
+  <script src="assets/js/app.js?v=5"></script>
 </body>
+
 </html>

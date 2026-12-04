@@ -243,6 +243,7 @@
   let selectedChartMetric = 'all';
   let simMode = 'DM';
   let hasAnimatedKpis = false;
+  let hasAnimatedChart = false;
   let liveStreamTimer = null;
   let pendingConfirmCallback = null;
 
@@ -682,21 +683,81 @@
         return d.count;
       };
       const maxVal = Math.max(...state.stats.weekly.map(getVal), 60);
-      chart.innerHTML = state.stats.weekly
-        .map((item, idx) => {
+      const metricLabel = selectedChartMetric === 'dm' ? 'DM' : selectedChartMetric === 'comment' ? 'Komentar' : 'Total';
+      const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const shouldAnimateEntrance = !hasAnimatedChart && !prefersReducedMotion;
+
+      const animateChartValue = (el, targetVal, delayMs) => {
+        const duration = 560;
+        const startVal = Math.max(0, Math.round(targetVal * 0.25));
+        const startAt = performance.now() + delayMs;
+        el.textContent = String(startVal);
+        const tick = (now) => {
+          if (now < startAt) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          const progress = Math.min(1, (now - startAt) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = String(Math.round(startVal + (targetVal - startVal) * eased));
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      };
+
+      if (chart.children.length !== state.stats.weekly.length) {
+        chart.innerHTML = state.stats.weekly
+          .map((item, idx) => {
+            const val = getVal(item);
+            const pct = Math.max(12, Math.round((val / maxVal) * 100));
+            const selCls = idx === selectedChartIdx ? 'selected' : '';
+            const delayMs = shouldAnimateEntrance ? idx * 60 : 0;
+            const initHeight = shouldAnimateEntrance ? '0%' : `${pct}%`;
+            return `
+              <div class="chart-col ${selCls}" data-chart-idx="${idx}" tabindex="0" role="button" aria-label="${escapeHtml(item.day)}: ${val} ${metricLabel}">
+                <span class="chart-tooltip">${escapeHtml(item.day)}: ${val} ${metricLabel}</span>
+                <span class="chart-bar-val">${val}</span>
+                <div class="chart-bar-track"><div class="chart-bar-fill" data-target-height="${pct}%" style="height: ${initHeight}; transition-delay: ${delayMs}ms;"></div></div>
+                <span class="chart-bar-day">${escapeHtml(item.day)}</span>
+              </div>
+            `;
+          })
+          .join('');
+
+        if (shouldAnimateEntrance) {
+          const cols = chart.querySelectorAll('.chart-col');
+          cols.forEach((col, idx) => {
+            const valEl = col.querySelector('.chart-bar-val');
+            const targetVal = getVal(state.stats.weekly[idx]);
+            if (valEl) animateChartValue(valEl, targetVal, idx * 60);
+          });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              chart.querySelectorAll('.chart-bar-fill').forEach((fill) => {
+                fill.style.height = fill.dataset.targetHeight || '0%';
+              });
+            });
+          });
+        }
+        hasAnimatedChart = true;
+      } else {
+        Array.from(chart.children).forEach((col, idx) => {
+          const item = state.stats.weekly[idx];
           const val = getVal(item);
           const pct = Math.max(12, Math.round((val / maxVal) * 100));
-          const selCls = idx === selectedChartIdx ? 'selected' : '';
-          return `
-            <div class="chart-col ${selCls}" data-chart-idx="${idx}">
-              <span class="chart-tooltip">${escapeHtml(item.day)}: ${val} ${selectedChartMetric === 'dm' ? 'DM' : selectedChartMetric === 'comment' ? 'Komentar' : 'Total'}</span>
-              <span class="chart-bar-val">${val}</span>
-              <div class="chart-bar-track"><div class="chart-bar-fill" style="height: ${pct}%"></div></div>
-              <span class="chart-bar-day">${escapeHtml(item.day)}</span>
-            </div>
-          `;
-        })
-        .join('');
+          col.classList.toggle('selected', idx === selectedChartIdx);
+          col.setAttribute('aria-label', `${item.day}: ${val} ${metricLabel}`);
+          const tooltipEl = col.querySelector('.chart-tooltip');
+          const valEl = col.querySelector('.chart-bar-val');
+          const fillEl = col.querySelector('.chart-bar-fill');
+          if (tooltipEl) tooltipEl.textContent = `${item.day}: ${val} ${metricLabel}`;
+          if (valEl) valEl.textContent = String(val);
+          if (fillEl) {
+            fillEl.style.transitionDelay = prefersReducedMotion ? '0ms' : `${idx * 30}ms`;
+            fillEl.style.height = `${pct}%`;
+          }
+        });
+      }
     }
     if (detailBar && state.stats.weekly[selectedChartIdx]) {
       const chosen = state.stats.weekly[selectedChartIdx];
@@ -766,9 +827,18 @@
       if (inp) inp.placeholder = simMode === 'Komentar' ? 'Ketik komentar postingan uji...' : 'Ketik pesan DM uji...';
     });
 
-    document.getElementById('weeklyChart')?.addEventListener('click', (e) => {
+    const weeklyChartEl = document.getElementById('weeklyChart');
+    weeklyChartEl?.addEventListener('click', (e) => {
       const col = e.target.closest('[data-chart-idx]');
       if (!col) return;
+      selectedChartIdx = Number(col.dataset.chartIdx);
+      renderDashboardPage();
+    });
+    weeklyChartEl?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const col = e.target.closest('[data-chart-idx]');
+      if (!col) return;
+      e.preventDefault();
       selectedChartIdx = Number(col.dataset.chartIdx);
       renderDashboardPage();
     });
@@ -1756,8 +1826,27 @@
      Page 8: Login (login.html)
      ====================================================================== */
   function initLoginPage() {
-    document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+    const form = document.getElementById('loginForm');
+    const passInput = document.getElementById('loginPass');
+    const toggleBtn = document.getElementById('toggleLoginPass');
+    const submitBtn = document.getElementById('loginSubmitBtn');
+
+    toggleBtn?.addEventListener('click', () => {
+      if (!passInput) return;
+      const show = passInput.type === 'password';
+      passInput.type = show ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-pressed', String(show));
+      toggleBtn.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+      const icon = toggleBtn.querySelector('i');
+      if (icon) icon.className = show ? 'ri-eye-off-line' : 'ri-eye-line';
+    });
+
+    form?.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="ri-loader-4-line spin-icon" aria-hidden="true"></i><span>Memverifikasi sesi...</span>';
+      }
       showToast('Berhasil masuk, mengarahkan ke dashboard...');
       setTimeout(() => {
         window.location.href = 'index.html';
