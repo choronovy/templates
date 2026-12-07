@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useToast } from '@/components/ui/ToastProvider';
 
@@ -182,9 +181,6 @@ export default function LoginPage() {
                 />
                 <span>Ingat sesi (30 hari)</span>
               </label>
-              <Link href="/register" className="login-inline-link">
-                Buat akun baru
-              </Link>
             </div>
 
             <button id="loginSubmitBtn" className="btn btn-primary login-submit-btn" type="submit" disabled={submitting}>
