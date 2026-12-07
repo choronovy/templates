@@ -14,8 +14,8 @@ if (fs.existsSync(envPath)) {
   }
 }
 
-console.log(
-  `[server.cjs] cwd=${process.cwd()} dir=${__dirname} envExists=${fs.existsSync(envPath)} hasZernioKey=${Boolean(
+console.error(
+  `[server.cjs] pid=${process.pid} cwd=${process.cwd()} dir=${__dirname} envExists=${fs.existsSync(envPath)} hasZernioKey=${Boolean(
     (process.env.ZERNIO_API_KEY || '').trim()
   )} hasZernioRedirect=${Boolean((process.env.ZERNIO_REDIRECT_URI || '').trim())}`
 );
