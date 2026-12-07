@@ -1052,8 +1052,8 @@ img {
 
 .sky-sun {
   position: absolute;
-  right: 14%;
-  top: -28px;
+  right: 12%;
+  top: 24px;
   width: 112px;
   height: 112px;
   border-radius: 50%;
@@ -1114,7 +1114,9 @@ img {
 
 .hero-banner.sky-banner .sky-sun {
   right: 22px;
-  top: -40px;
+  top: 8px;
+  width: 92px;
+  height: 92px;
   opacity: 0.72;
 }
 
@@ -2112,7 +2114,7 @@ img {
 
 [data-theme="light"] .login-visual-pane.sky-art .sky-c {
   fill: #ffffff;
-  opacity: 0.78;
+  opacity: 0.48;
 }
 
 .auth-ground {
@@ -2180,6 +2182,7 @@ img {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #dbeafe;
+  text-shadow: 0 1px 10px rgba(14, 27, 61, 0.28);
   margin-bottom: 12px;
 }
 
@@ -2197,6 +2200,7 @@ img {
   font-size: 0.94rem;
   line-height: 1.6;
   color: #eef5ff;
+  text-shadow: 0 1px 10px rgba(14, 27, 61, 0.22);
   margin-bottom: 24px;
 }
 

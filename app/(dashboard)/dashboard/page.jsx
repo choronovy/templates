@@ -117,7 +117,7 @@ export default function DashboardPage() {
         <div className="sky" aria-hidden="true">
           <span className="sky-sun" />
           {[0, 1, 2, 3].map((idx) => (
-            <svg key={idx} className="sky-c" viewBox="0 0 120 56">
+            <svg key={idx} className="sky-c" viewBox="0 -10 124 66">
               <path d="M22 46h76a16 16 0 0 0 2-32 24 24 0 0 0-46-6A18 18 0 0 0 22 46z" />
             </svg>
           ))}
