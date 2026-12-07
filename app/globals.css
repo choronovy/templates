@@ -533,6 +533,22 @@ img {
   display: none;
 }
 
+.sidebar-footer {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sidebar-logout-btn {
+  color: var(--text-secondary);
+}
+
+.sidebar-logout-btn:hover {
+  color: var(--brand-rose);
+  background: rgba(244, 63, 94, 0.1);
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
 .nav-item {
   width: 100%;
   display: flex;

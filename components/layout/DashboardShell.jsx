@@ -128,6 +128,7 @@ export function DashboardShell({ user, children }) {
           isOpen={sidebarOpen}
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
+          onLogout={handleLogout}
           botActive={botActive}
           accountHandle={primaryAccount ? `@${primaryAccount.username}` : 'Belum terhubung'}
           counts={summary.counts}
@@ -142,7 +143,6 @@ export function DashboardShell({ user, children }) {
             botActive={botActive}
             hasAccount={Boolean(primaryAccount)}
             onToggleBot={handleToggleBot}
-            onLogout={handleLogout}
           />
           <main className="content-wrap">{children}</main>
         </div>

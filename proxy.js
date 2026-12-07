@@ -7,7 +7,8 @@ const PROTECTED_PREFIXES = [
   '/inbox',
   '/accounts',
   '/logs',
-  '/settings'
+  '/settings',
+  '/profile'
 ];
 
 export function proxy(request) {
@@ -38,6 +39,7 @@ export const config = {
     '/inbox/:path*',
     '/accounts/:path*',
     '/logs/:path*',
-    '/settings/:path*'
+    '/settings/:path*',
+    '/profile/:path*'
   ]
 };

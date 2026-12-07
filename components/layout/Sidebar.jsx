@@ -33,6 +33,7 @@ export function Sidebar({
   isOpen,
   collapsed = false,
   onClose,
+  onLogout,
   botActive = false,
   accountHandle = 'Belum terhubung',
   counts = {},
@@ -157,6 +158,23 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      <div className="sidebar-footer">
+        <button
+          id="logoutBtn"
+          className="nav-item sidebar-logout-btn"
+          type="button"
+          title="Keluar (Logout)"
+          aria-label="Keluar dari akun"
+          onClick={() => {
+            onClose?.();
+            onLogout?.();
+          }}
+        >
+          <i className="ri-logout-box-r-line" aria-hidden="true" />
+          <span>Keluar</span>
+        </button>
+      </div>
     </aside>
   );
 }

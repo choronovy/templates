@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
@@ -41,8 +42,7 @@ export function Topbar({
   onToggleSidebarCollapse,
   botActive,
   hasAccount,
-  onToggleBot,
-  onLogout
+  onToggleBot
 }) {
   const router = useRouter();
   const wrapRef = useRef(null);
@@ -114,6 +114,16 @@ export function Topbar({
         icon: 'ri-settings-4-line',
         tone: '',
         run: () => router.push('/settings')
+      },
+      {
+        tab: 'Halaman',
+        group: 'Halaman Dashboard',
+        cat: 'Akun',
+        title: 'Profil Saya',
+        subtitle: 'Kelola nama akun dan ubah kata sandi login',
+        icon: 'ri-user-3-line',
+        tone: 'tone-indigo',
+        run: () => router.push('/profile')
       },
       {
         tab: 'Aksi',
@@ -401,16 +411,15 @@ export function Topbar({
 
         <ThemeToggle />
 
-        <button
-          id="logoutBtn"
+        <Link
+          id="profileBtn"
+          href="/profile"
           className="theme-toggle-btn"
-          type="button"
-          title="Keluar (Logout)"
-          aria-label="Keluar dari akun"
-          onClick={onLogout}
+          title="Profil Saya"
+          aria-label="Buka halaman profil"
         >
-          <i className="ri-logout-box-r-line" aria-hidden="true" />
-        </button>
+          <i className="ri-user-3-line" aria-hidden="true" />
+        </Link>
       </div>
     </header>
   );
