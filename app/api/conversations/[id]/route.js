@@ -3,6 +3,8 @@ import { getPrisma } from '@/lib/prisma';
 import { getOwnedConversation } from '@/lib/security/permissions';
 import { isWithinMessagingWindow } from '@/lib/instagram/messaging';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(_request, { params }) {
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
@@ -30,21 +32,24 @@ export async function GET(_request, { params }) {
     orderBy: { createdAt: 'asc' }
   });
 
-  return Response.json({
-    conversation: {
-      id: conversation.id,
-      instagramAccountId: conversation.instagramAccountId,
-      accountUsername: conversation.instagramAccount.username,
-      accountStatus: conversation.instagramAccount.connectionStatus,
-      participantId: conversation.participantId,
-      participantUsername: conversation.participantUsername,
-      handoverStatus: conversation.handoverStatus,
-      handoverAt: conversation.handoverAt,
-      lastMessageAt: conversation.lastMessageAt,
-      lastUserMessageAt: conversation.lastUserMessageAt,
-      expiresAt: conversation.expiresAt,
-      windowActive: isWithinMessagingWindow(conversation.lastUserMessageAt)
+  return Response.json(
+    {
+      conversation: {
+        id: conversation.id,
+        instagramAccountId: conversation.instagramAccountId,
+        accountUsername: conversation.instagramAccount.username,
+        accountStatus: conversation.instagramAccount.connectionStatus,
+        participantId: conversation.participantId,
+        participantUsername: conversation.participantUsername,
+        handoverStatus: conversation.handoverStatus,
+        handoverAt: conversation.handoverAt,
+        lastMessageAt: conversation.lastMessageAt,
+        lastUserMessageAt: conversation.lastUserMessageAt,
+        expiresAt: conversation.expiresAt,
+        windowActive: isWithinMessagingWindow(conversation.lastUserMessageAt)
+      },
+      messages
     },
-    messages
-  });
+    { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+  );
 }

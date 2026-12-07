@@ -1,6 +1,8 @@
 import { requireApiUser } from '@/lib/auth';
 import { getPrisma } from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request) {
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
@@ -36,5 +38,8 @@ export async function GET(request) {
       )
     : conversations;
 
-  return Response.json({ conversations: filtered });
+  return Response.json(
+    { conversations: filtered },
+    { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+  );
 }

@@ -98,6 +98,20 @@ test('Zernio webhook parser handles Instagram message.received (text, image, vid
   });
   assert.equal(discEvent.eventType, 'ACCOUNT_DISCONNECTED');
   assert.equal(discEvent.externalAccountId, 'acc_z_1');
+
+  const flatEvent = parseZernioWebhookPayload({
+    id: 'evt_flat_1',
+    event: 'message.received',
+    accountId: 'acc_flat_1',
+    conversationId: 'conv_flat_1',
+    contact: { id: 'cont_1', handle: 'pembeli_baru' },
+    message: { id: 'm_flat_1', platform: 'instagram', direction: 'inbound', text: 'Ada stok?' }
+  });
+  assert.equal(flatEvent.eventType, 'INCOMING_MESSAGE');
+  assert.equal(flatEvent.externalAccountId, 'acc_flat_1');
+  assert.equal(flatEvent.conversationRef, 'conv_flat_1');
+  assert.equal(flatEvent.senderId, 'cont_1');
+  assert.equal(flatEvent.senderUsername, 'pembeli_baru');
 });
 
 test('getZernioConfig reflects required Zernio environment variables', () => {

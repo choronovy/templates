@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/ToastProvider';
 
@@ -17,6 +17,7 @@ export default function InboxPage() {
   const [handoverFilter, setHandoverFilter] = useState('all');
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const [msgType, setMsgType] = useState('TEXT');
   const [replyText, setReplyText] = useState('');
@@ -27,39 +28,48 @@ export default function InboxPage() {
   const [qrTitle, setQrTitle] = useState('');
   const [qrMessage, setQrMessage] = useState('');
 
-  const loadConversations = useCallback(async () => {
-    setLoadingList(true);
-    try {
-      const res = await fetch(
-        `/api/conversations?handover=${encodeURIComponent(handoverFilter)}&q=${encodeURIComponent(search)}`,
-        { cache: 'no-store' }
-      );
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        const list = data.conversations || [];
-        setConversations(list);
-        setSelectedId((prev) => {
-          if (prev && list.some((c) => c.id === prev)) return prev;
-          const urlId = new URLSearchParams(window.location.search).get('conversation');
-          if (urlId && list.some((c) => c.id === urlId)) return urlId;
-          return list[0]?.id || '';
-        });
+  const threadBoxRef = useRef(null);
+  const prevMsgCountRef = useRef(0);
+  const prevSelectedRef = useRef('');
+  const pollBusyRef = useRef(false);
+  const syncBusyRef = useRef(false);
+
+  const loadConversations = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoadingList(true);
+      try {
+        const res = await fetch(
+          `/api/conversations?handover=${encodeURIComponent(handoverFilter)}&q=${encodeURIComponent(search)}`,
+          { cache: 'no-store' }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          const list = data.conversations || [];
+          setConversations(list);
+          setSelectedId((prev) => {
+            if (prev && list.some((c) => c.id === prev)) return prev;
+            const urlId = new URLSearchParams(window.location.search).get('conversation');
+            if (urlId && list.some((c) => c.id === urlId)) return urlId;
+            return list[0]?.id || '';
+          });
+        }
+      } catch (_) {
+        if (!silent) showToast('Gagal memuat daftar percakapan.', 'ri-error-warning-line');
+      } finally {
+        if (!silent) setLoadingList(false);
       }
-    } catch (_) {
-      showToast('Gagal memuat daftar percakapan.', 'ri-error-warning-line');
-    } finally {
-      setLoadingList(false);
-    }
-  }, [handoverFilter, search, showToast]);
+    },
+    [handoverFilter, search, showToast]
+  );
 
   const loadThread = useCallback(
-    async (convId) => {
+    async (convId, { silent = false } = {}) => {
       if (!convId) {
         setDetail(null);
         setMessages([]);
         return;
       }
-      setLoadingThread(true);
+      if (!silent) setLoadingThread(true);
       try {
         const res = await fetch(`/api/conversations/${convId}`, { cache: 'no-store' });
         const data = await res.json().catch(() => ({}));
@@ -68,12 +78,43 @@ export default function InboxPage() {
           setMessages(data.messages || []);
         }
       } catch (_) {
-        showToast('Gagal memuat detail percakapan.', 'ri-error-warning-line');
+        if (!silent) showToast('Gagal memuat detail percakapan.', 'ri-error-warning-line');
       } finally {
-        setLoadingThread(false);
+        if (!silent) setLoadingThread(false);
       }
     },
     [showToast]
+  );
+
+  const runZernioSync = useCallback(
+    async ({ silent = false } = {}) => {
+      if (syncBusyRef.current) return;
+      syncBusyRef.current = true;
+      if (!silent) setSyncing(true);
+      try {
+        const res = await fetch('/api/inbox/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ conversationId: selectedId || '' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          if (!silent && !data.skipped) {
+            showToast(`Sinkronisasi selesai (${data.syncedConversations || 0} chat)`);
+          }
+          await loadConversations({ silent: true });
+          if (selectedId) await loadThread(selectedId, { silent: true });
+        } else if (!silent) {
+          showToast(data.error || 'Gagal menyinkronkan Zernio.', 'ri-error-warning-line');
+        }
+      } catch (_) {
+        if (!silent) showToast('Gagal menyinkronkan inbox Zernio.', 'ri-error-warning-line');
+      } finally {
+        syncBusyRef.current = false;
+        if (!silent) setSyncing(false);
+      }
+    },
+    [loadConversations, loadThread, selectedId, showToast]
   );
 
   const loadQuickRepliesAndAccounts = useCallback(async () => {
@@ -101,6 +142,53 @@ export default function InboxPage() {
     if (selectedId) loadThread(selectedId);
   }, [selectedId, loadThread]);
 
+  // Initial Zernio inbox sync when a Zernio account is connected
+  useEffect(() => {
+    const hasZernio = accounts.some((a) => a.provider === 'ZERNIO' && a.connectionStatus === 'CONNECTED');
+    if (hasZernio) {
+      runZernioSync({ silent: true });
+    }
+  }, [accounts, runZernioSync]);
+
+  // Realtime polling (2.5s DB updates + 12.5s Zernio inbox sync while tab is visible)
+  useEffect(() => {
+    let tick = 0;
+    const interval = setInterval(async () => {
+      if (document.visibilityState !== 'visible' || pollBusyRef.current) return;
+      pollBusyRef.current = true;
+      tick += 1;
+      try {
+        await loadConversations({ silent: true });
+        if (selectedId) {
+          await loadThread(selectedId, { silent: true });
+        }
+        if (tick % 5 === 0) {
+          const hasZernio = accounts.some((a) => a.provider === 'ZERNIO' && a.connectionStatus === 'CONNECTED');
+          if (hasZernio) await runZernioSync({ silent: true });
+        }
+      } finally {
+        pollBusyRef.current = false;
+      }
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, [accounts, loadConversations, loadThread, runZernioSync, selectedId]);
+
+  // Smart auto-scroll on new messages or thread switch
+  useEffect(() => {
+    const el = threadBoxRef.current;
+    if (!el) return;
+    const switchedThread = prevSelectedRef.current !== selectedId;
+    const newArrived = messages.length > prevMsgCountRef.current;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+
+    if (switchedThread || (newArrived && nearBottom)) {
+      el.scrollTop = el.scrollHeight;
+    }
+    prevSelectedRef.current = selectedId;
+    prevMsgCountRef.current = messages.length;
+  }, [messages, selectedId]);
+
   async function handleToggleHandover() {
     if (!detail) return;
     const nextStatus = detail.handoverStatus === 'HUMAN' ? 'BOT' : 'HUMAN';
@@ -120,8 +208,8 @@ export default function InboxPage() {
           ? 'Percakapan diambil alih manual (bot dijeda untuk thread ini)'
           : 'Percakapan dikembalikan ke bot otomatis'
       );
-      await loadThread(detail.id);
-      await loadConversations();
+      await loadThread(detail.id, { silent: true });
+      await loadConversations({ silent: true });
     } catch (_) {
       showToast('Gagal mengubah mode handover.', 'ri-error-warning-line');
     }
@@ -148,9 +236,12 @@ export default function InboxPage() {
       }
       setReplyText('');
       setMediaUrl('');
-      showToast('Pesan terkirim melalui Instagram Messaging API');
-      await loadThread(detail.id);
-      await loadConversations();
+      showToast('Pesan terkirim');
+      await loadThread(detail.id, { silent: true });
+      await loadConversations({ silent: true });
+      if (threadBoxRef.current) {
+        threadBoxRef.current.scrollTop = threadBoxRef.current.scrollHeight;
+      }
     } catch (_) {
       showToast('Gagal mengirim pesan.', 'ri-error-warning-line');
     } finally {
@@ -217,6 +308,20 @@ export default function InboxPage() {
               {pill.label}
             </button>
           ))}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <span className="badge badge-green" title="Chat diperbarui otomatis setiap 2,5 detik">
+            Live &bull; Realtime
+          </span>
+          <button
+            className="btn btn-secondary btn-sm"
+            type="button"
+            disabled={syncing}
+            onClick={() => runZernioSync({ silent: false })}
+          >
+            <i className={syncing ? 'ri-loader-4-line spin-icon' : 'ri-refresh-line'} aria-hidden="true" />
+            <span>{syncing ? 'Menyinkronkan...' : 'Sinkronkan Zernio'}</span>
+          </button>
         </div>
       </div>
 
@@ -294,7 +399,7 @@ export default function InboxPage() {
             </div>
           </div>
 
-          <div id="threadMessages" className="thread-messages">
+          <div id="threadMessages" ref={threadBoxRef} className="thread-messages">
             {loadingThread ? (
               <p className="card-desc" style={{ margin: 'auto', textAlign: 'center' }}>
                 Memuat pesan...
