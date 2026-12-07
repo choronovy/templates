@@ -1,12 +1,28 @@
 'use strict';
 
-require('dotenv/config');
+const fs = require('node:fs');
+const path = require('node:path');
 const { createServer } = require('node:http');
+const dotenv = require('dotenv');
 const next = require('next');
+
+const envPath = path.join(__dirname, '.env');
+if (fs.existsSync(envPath)) {
+  const result = dotenv.config({ path: envPath, override: true });
+  if (result.error) {
+    console.error('[server.cjs] Failed loading .env:', result.error.message);
+  }
+}
+
+console.log(
+  `[server.cjs] cwd=${process.cwd()} dir=${__dirname} envExists=${fs.existsSync(envPath)} hasZernioKey=${Boolean(
+    (process.env.ZERNIO_API_KEY || '').trim()
+  )} hasZernioRedirect=${Boolean((process.env.ZERNIO_REDIRECT_URI || '').trim())}`
+);
 
 const port = Number.parseInt(process.env.PORT || '3000', 10);
 const dev = process.env.NODE_ENV === 'development';
-const app = next({ dev });
+const app = next({ dev, dir: __dirname });
 const handle = app.getRequestHandler();
 
 app
