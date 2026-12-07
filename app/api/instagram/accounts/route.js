@@ -1,7 +1,12 @@
 import { requireApiUser } from '@/lib/auth';
 import { getPrisma } from '@/lib/prisma';
+import { ensureEnvLoaded } from '@/lib/env';
+import { getZernioConfig } from '@/lib/zernio/client';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  ensureEnvLoaded();
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
 
@@ -51,13 +56,22 @@ export async function GET() {
       }
     });
 
-    return Response.json({
-      accounts,
-      oauthConfigured: Boolean(
-        process.env.META_APP_ID && process.env.META_APP_SECRET && process.env.META_REDIRECT_URI
-      ),
-      zernioConfigured: Boolean(process.env.ZERNIO_API_KEY && process.env.ZERNIO_REDIRECT_URI)
-    });
+    const zernio = getZernioConfig();
+
+    return Response.json(
+      {
+        accounts,
+        oauthConfigured: Boolean(
+          process.env.META_APP_ID && process.env.META_APP_SECRET && process.env.META_REDIRECT_URI
+        ),
+        zernioConfigured: zernio.isConfigured
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, max-age=0'
+        }
+      }
+    );
   } catch (err) {
     return Response.json({ error: err?.message || 'Gagal memuat daftar akun.' }, { status: 500 });
   }

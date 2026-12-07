@@ -1,8 +1,10 @@
 import { after } from 'next/server';
+import { ensureEnvLoaded } from '@/lib/env';
 import { verifyZernioSignature } from '@/lib/zernio/webhook';
 import { processZernioWebhook } from '@/lib/services/zernioWebhookProcessor';
 
 export async function POST(request) {
+  ensureEnvLoaded();
   const webhookSecret = (process.env.ZERNIO_WEBHOOK_SECRET || '').trim();
   if (!webhookSecret) {
     return Response.json({ error: 'ZERNIO_WEBHOOK_SECRET is not configured on the server.' }, { status: 500 });
