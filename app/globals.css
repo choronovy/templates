@@ -49,6 +49,7 @@
   color-scheme: dark;
 
   --sidebar-width: 268px;
+  --sidebar-collapsed-width: 78px;
   --topbar-height: 70px;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -277,7 +278,96 @@ img {
   flex-direction: column;
   padding: 20px 16px;
   z-index: 40;
-  transition: transform var(--trans-normal), background-color var(--trans-normal);
+  transition: width var(--trans-normal), padding var(--trans-normal), transform var(--trans-normal), background-color var(--trans-normal);
+}
+
+.sidebar-collapse-btn {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all var(--trans-fast);
+}
+
+.sidebar-collapse-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+  background: rgba(37, 99, 235, 0.12);
+}
+
+@media (min-width: 861px) {
+  .app-shell.sidebar-collapsed .sidebar {
+    width: var(--sidebar-collapsed-width);
+    padding: 18px 10px;
+  }
+
+  .app-shell.sidebar-collapsed .main-area {
+    margin-left: var(--sidebar-collapsed-width);
+  }
+
+  .app-shell.sidebar-collapsed .sidebar-brand {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 0 14px;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar-collapse-btn {
+    margin-left: 0;
+  }
+
+  .app-shell.sidebar-collapsed .brand-text-col,
+  .app-shell.sidebar-collapsed .ig-account-meta,
+  .app-shell.sidebar-collapsed .sidebar-section-label,
+  .app-shell.sidebar-collapsed .nav-dropdown-toggle,
+  .app-shell.sidebar-collapsed .nav-item > span,
+  .app-shell.sidebar-collapsed .nav-subitem > span,
+  .app-shell.sidebar-collapsed .nav-count,
+  .app-shell.sidebar-collapsed .nav-chevron {
+    display: none;
+  }
+
+  .app-shell.sidebar-collapsed .ig-account-pill {
+    padding: 8px;
+    justify-content: center;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar-nav {
+    margin-top: 12px;
+    gap: 6px;
+  }
+
+  .app-shell.sidebar-collapsed .nav-submenu {
+    grid-template-rows: 1fr;
+  }
+
+  .app-shell.sidebar-collapsed .nav-submenu-inner {
+    margin-left: 0;
+    padding: 0;
+    border-left: none;
+    gap: 6px;
+  }
+
+  .app-shell.sidebar-collapsed .nav-item,
+  .app-shell.sidebar-collapsed .nav-subitem {
+    justify-content: center;
+    padding: 11px;
+    gap: 0;
+  }
+
+  .app-shell.sidebar-collapsed .nav-item i,
+  .app-shell.sidebar-collapsed .nav-subitem i {
+    font-size: 1.2rem;
+  }
 }
 
 .sidebar-brand {
@@ -610,6 +700,7 @@ img {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  transition: margin-left var(--trans-normal);
 }
 
 .topbar {
@@ -2554,6 +2645,10 @@ img {
 
   .mobile-menu-btn {
     display: inline-flex;
+  }
+
+  .sidebar-collapse-btn {
+    display: none;
   }
 
   .topbar {

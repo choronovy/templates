@@ -29,7 +29,16 @@ const NAV_GROUPS = [
   }
 ];
 
-export function Sidebar({ isOpen, onClose, botActive = false, accountHandle = 'Belum terhubung', counts = {}, user }) {
+export function Sidebar({
+  isOpen,
+  collapsed = false,
+  onToggleCollapse,
+  onClose,
+  botActive = false,
+  accountHandle = 'Belum terhubung',
+  counts = {},
+  user
+}) {
   const pathname = usePathname();
   const [openGroups, setOpenGroups] = useState({ automation: true, system: false });
 
@@ -55,7 +64,11 @@ export function Sidebar({ isOpen, onClose, botActive = false, accountHandle = 'B
   const isDashboardActive = pathname === '/' || pathname === '/dashboard';
 
   return (
-    <aside id="sidebar" className={`sidebar ${isOpen ? 'open' : ''}`.trim()} aria-label="Navigasi Dashboard Bot">
+    <aside
+      id="sidebar"
+      className={`sidebar ${isOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`.trim()}
+      aria-label="Navigasi Dashboard Bot"
+    >
       <div className="sidebar-brand">
         <div className="brand-logo-wrap">
           <img src="/assets/img/logo-c.png" alt="Logo chronovyr" />
@@ -67,9 +80,21 @@ export function Sidebar({ isOpen, onClose, botActive = false, accountHandle = 'B
           </div>
           <span className="brand-sub">{user?.name || 'Automation Control'}</span>
         </div>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            title={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            aria-pressed={collapsed}
+          >
+            <i className={collapsed ? 'ri-sidebar-unfold-line' : 'ri-sidebar-fold-line'} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      <div className="ig-account-pill">
+      <div className="ig-account-pill" title={`${accountHandle} (${botActive ? 'Otomasi Aktif' : 'Otomasi Nonaktif'})`}>
         <div className="ig-avatar">
           <div className="ig-avatar-inner">
             <img src="/assets/img/chronovyr-icon.png" alt="Avatar Akun IG" />
@@ -91,6 +116,7 @@ export function Sidebar({ isOpen, onClose, botActive = false, accountHandle = 'B
         <Link
           className={`nav-item ${isDashboardActive ? 'active' : ''}`.trim()}
           href="/dashboard"
+          title="Ringkasan"
           aria-current={isDashboardActive ? 'page' : undefined}
           onClick={onClose}
         >
@@ -128,6 +154,7 @@ export function Sidebar({ isOpen, onClose, botActive = false, accountHandle = 'B
                         key={item.href}
                         className={`nav-subitem ${isActive ? 'active' : ''}`.trim()}
                         href={item.href}
+                        title={item.label}
                         aria-current={isActive ? 'page' : undefined}
                         onClick={onClose}
                       >

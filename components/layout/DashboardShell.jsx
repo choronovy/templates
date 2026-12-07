@@ -10,10 +10,27 @@ export function DashboardShell({ user, children }) {
   const router = useRouter();
   const { showToast } = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [summary, setSummary] = useState({
     accounts: [],
     counts: { rules: 0, schedules: 0, inbox: 0, accounts: 0, logs: 0 }
   });
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem('CHRONOVYR_SIDEBAR_COLLAPSED_V1') === '1');
+    } catch (_) {}
+  }, []);
+
+  function toggleSidebarCollapsed() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('CHRONOVYR_SIDEBAR_COLLAPSED_V1', next ? '1' : '0');
+      } catch (_) {}
+      return next;
+    });
+  }
 
   const refreshChrome = useCallback(async () => {
     try {
@@ -100,7 +117,7 @@ export function DashboardShell({ user, children }) {
       <div className="bg-orb bg-orb--1" aria-hidden="true" />
       <div className="bg-orb bg-orb--2" aria-hidden="true" />
 
-      <div className="app-shell">
+      <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`.trim()}>
         <div
           id="sidebarBackdrop"
           className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`.trim()}
@@ -109,6 +126,8 @@ export function DashboardShell({ user, children }) {
 
         <Sidebar
           isOpen={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           botActive={botActive}
           accountHandle={primaryAccount ? `@${primaryAccount.username}` : 'Belum terhubung'}
