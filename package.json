@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "postinstall": "prisma generate",
+    "postinstall": "node -e \"if(require('fs').existsSync('prisma/schema.prisma'))require('child_process').execSync('npx prisma generate',{stdio:'inherit'})\"",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.js",
     "cleanup": "node scripts/cleanup.js",
