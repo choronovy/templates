@@ -1,0 +1,329 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum AccountType {
+  BUSINESS
+  CREATOR
+}
+
+enum AccountProvider {
+  META_DIRECT
+  ZERNIO
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  EXPIRED
+  REVOKED
+  DISCONNECTED
+  ERROR
+}
+
+enum RuleChannel {
+  DM
+  ALL
+}
+
+enum MatchType {
+  EXACT
+  CONTAINS
+  STARTS_WITH
+}
+
+enum MediaType {
+  NONE
+  IMAGE
+  VIDEO
+}
+
+enum ConditionType {
+  MESSAGE_CONTAINS
+  MESSAGE_EXACT
+  MESSAGE_STARTS_WITH
+  MESSAGE_TYPE
+  BUSINESS_HOURS
+  ACCOUNT_STATUS
+  AUTOMATION_ENABLED
+  HANDOVER_STATUS
+}
+
+enum ConditionOperator {
+  EQUALS
+  NOT_EQUALS
+  CONTAINS
+  STARTS_WITH
+  IN
+}
+
+enum LogicalGroup {
+  AND
+  OR
+}
+
+enum HandoverStatus {
+  BOT
+  HUMAN
+}
+
+enum MessageDirection {
+  INCOMING
+  OUTGOING
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  REFERENCE
+  UNSUPPORTED
+}
+
+enum DeliveryStatus {
+  RECEIVED
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(180)
+  passwordHash String   @db.VarChar(255)
+  role         UserRole @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions          UserSession[]
+  instagramAccounts InstagramAccount[]
+
+  @@map("users")
+}
+
+model UserSession {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(128)
+  userAgent String?   @db.VarChar(255)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_sessions")
+}
+
+model InstagramAccount {
+  id                   String           @id @default(cuid())
+  userId               String
+  provider             AccountProvider  @default(META_DIRECT)
+  instagramUserId      String           @unique @db.VarChar(64)
+  externalAccountId    String?          @unique @db.VarChar(128)
+  externalProfileId    String?          @db.VarChar(128)
+  username             String           @db.VarChar(100)
+  accountType          AccountType      @default(BUSINESS)
+  accessTokenEncrypted String           @db.Text
+  tokenType            String?          @db.VarChar(40)
+  scopes               String?          @db.Text
+  tokenExpiresAt       DateTime?
+  connectionStatus     ConnectionStatus @default(CONNECTED)
+  lastError            String?          @db.Text
+  lastSyncedAt         DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  botSetting    BotSetting?
+  rules         AutoReplyRule[]
+  quickReplies  QuickReply[]
+  conversations Conversation[]
+  webhookEvents WebhookEvent[]
+  activityLogs  BotActivityLog[]
+
+  @@index([userId, connectionStatus])
+  @@map("instagram_accounts")
+}
+
+model BotSetting {
+  id                   String   @id @default(cuid())
+  instagramAccountId   String   @unique
+  isBotEnabled         Boolean  @default(true)
+  isAutoReplyEnabled   Boolean  @default(true)
+  defaultReply         String?  @db.Text
+  fallbackReply        String?  @db.Text
+  businessHoursEnabled Boolean  @default(false)
+  businessHoursJson    Json?
+  timezone             String   @default("Asia/Jakarta") @db.VarChar(64)
+  minDelaySeconds      Int      @default(5)
+  maxRepliesPerHour    Int      @default(60)
+  retentionDays        Int      @default(30)
+  logRetentionDays     Int      @default(14)
+  handoverPauseMinutes Int      @default(1440)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  instagramAccount InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+
+  @@map("bot_settings")
+}
+
+model AutoReplyRule {
+  id                 String      @id @default(cuid())
+  instagramAccountId String
+  name               String      @db.VarChar(120)
+  description        String?     @db.Text
+  channel            RuleChannel @default(DM)
+  matchType          MatchType   @default(CONTAINS)
+  keywords           Json
+  replyText          String      @db.Text
+  replyMediaType     MediaType   @default(NONE)
+  replyMediaUrl      String?     @db.Text
+  priority           Int         @default(10)
+  isActive           Boolean     @default(true)
+  stopAutomation     Boolean     @default(false)
+  hitCount           Int         @default(0)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  instagramAccount InstagramAccount     @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+  conditions       AutoReplyCondition[]
+
+  @@index([instagramAccountId, isActive, priority])
+  @@map("auto_reply_rules")
+}
+
+model AutoReplyCondition {
+  id             String            @id @default(cuid())
+  ruleId         String
+  conditionType  ConditionType
+  operator       ConditionOperator @default(EQUALS)
+  conditionValue String            @db.Text
+  logicalGroup   LogicalGroup      @default(AND)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  rule AutoReplyRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId])
+  @@map("auto_reply_conditions")
+}
+
+model QuickReply {
+  id                 String   @id @default(cuid())
+  instagramAccountId String
+  title              String   @db.VarChar(100)
+  message            String   @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  instagramAccount InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+
+  @@index([instagramAccountId])
+  @@map("quick_replies")
+}
+
+model Conversation {
+  id                    String         @id @default(cuid())
+  instagramAccountId    String
+  participantId         String         @db.VarChar(64)
+  participantUsername   String?        @db.VarChar(100)
+  conversationReference String?        @db.VarChar(191)
+  lastMessageAt         DateTime?
+  lastUserMessageAt     DateTime?
+  lastMessagePreview    String?        @db.VarChar(500)
+  unreadCount           Int            @default(0)
+  handoverStatus        HandoverStatus @default(BOT)
+  handoverAt            DateTime?
+  expiresAt             DateTime
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  instagramAccount InstagramAccount @relation(fields: [instagramAccountId], references: [id], onDelete: Cascade)
+  messages         Message[]
+
+  @@unique([instagramAccountId, participantId])
+  @@index([instagramAccountId, lastMessageAt])
+  @@index([expiresAt])
+  @@map("conversations")
+}
+
+model Message {
+  id                 String           @id @default(cuid())
+  conversationId     String
+  instagramMessageId String?          @unique @db.VarChar(191)
+  idempotencyKey     String?          @unique @db.VarChar(191)
+  senderId           String           @db.VarChar(64)
+  direction          MessageDirection
+  messageType        MessageType      @default(TEXT)
+  messageText        String?          @db.Text
+  mediaReference     String?          @db.Text
+  mediaExpiresAt     DateTime?
+  deliveryStatus     DeliveryStatus   @default(RECEIVED)
+  errorMessage       String?          @db.Text
+  retryCount         Int              @default(0)
+  createdAt          DateTime         @default(now())
+  deleteAfter        DateTime
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([deleteAfter])
+  @@map("messages")
+}
+
+model WebhookEvent {
+  id                 String                  @id @default(cuid())
+  instagramAccountId String?
+  eventKey           String                  @unique @db.VarChar(191)
+  eventType          String                  @db.VarChar(64)
+  processingStatus   WebhookProcessingStatus @default(RECEIVED)
+  errorMessage       String?                 @db.Text
+  payloadSummary     Json?
+  processedAt        DateTime?
+  expiresAt          DateTime
+  createdAt          DateTime                @default(now())
+
+  instagramAccount InstagramAccount? @relation(fields: [instagramAccountId], references: [id], onDelete: SetNull)
+
+  @@index([instagramAccountId, createdAt])
+  @@index([expiresAt])
+  @@map("webhook_events")
+}
+
+model BotActivityLog {
+  id                 String   @id @default(cuid())
+  instagramAccountId String?
+  activityType       String   @db.VarChar(64)
+  description        String   @db.Text
+  metadata           Json?
+  expiresAt          DateTime
+  createdAt          DateTime @default(now())
+
+  instagramAccount InstagramAccount? @relation(fields: [instagramAccountId], references: [id], onDelete: SetNull)
+
+  @@index([instagramAccountId, createdAt])
+  @@index([expiresAt])
+  @@map("bot_activity_logs")
+}

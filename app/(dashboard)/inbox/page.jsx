@@ -1,0 +1,464 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Modal } from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/ToastProvider';
+
+export default function InboxPage() {
+  const { showToast } = useToast();
+  const [conversations, setConversations] = useState([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [detail, setDetail] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [quickReplies, setQuickReplies] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+
+  const [search, setSearch] = useState('');
+  const [handoverFilter, setHandoverFilter] = useState('all');
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingThread, setLoadingThread] = useState(false);
+
+  const [msgType, setMsgType] = useState('TEXT');
+  const [replyText, setReplyText] = useState('');
+  const [mediaUrl, setMediaUrl] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrTitle, setQrTitle] = useState('');
+  const [qrMessage, setQrMessage] = useState('');
+
+  const loadConversations = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const res = await fetch(
+        `/api/conversations?handover=${encodeURIComponent(handoverFilter)}&q=${encodeURIComponent(search)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const list = data.conversations || [];
+        setConversations(list);
+        setSelectedId((prev) => {
+          if (prev && list.some((c) => c.id === prev)) return prev;
+          const urlId = new URLSearchParams(window.location.search).get('conversation');
+          if (urlId && list.some((c) => c.id === urlId)) return urlId;
+          return list[0]?.id || '';
+        });
+      }
+    } catch (_) {
+      showToast('Gagal memuat daftar percakapan.', 'ri-error-warning-line');
+    } finally {
+      setLoadingList(false);
+    }
+  }, [handoverFilter, search, showToast]);
+
+  const loadThread = useCallback(
+    async (convId) => {
+      if (!convId) {
+        setDetail(null);
+        setMessages([]);
+        return;
+      }
+      setLoadingThread(true);
+      try {
+        const res = await fetch(`/api/conversations/${convId}`, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          setDetail(data.conversation || null);
+          setMessages(data.messages || []);
+        }
+      } catch (_) {
+        showToast('Gagal memuat detail percakapan.', 'ri-error-warning-line');
+      } finally {
+        setLoadingThread(false);
+      }
+    },
+    [showToast]
+  );
+
+  const loadQuickRepliesAndAccounts = useCallback(async () => {
+    try {
+      const [qrRes, accRes] = await Promise.all([
+        fetch('/api/quick-replies', { cache: 'no-store' }),
+        fetch('/api/instagram/accounts', { cache: 'no-store' })
+      ]);
+      const qrData = await qrRes.json().catch(() => ({}));
+      const accData = await accRes.json().catch(() => ({}));
+      if (qrRes.ok) setQuickReplies(qrData.quickReplies || []);
+      if (accRes.ok) setAccounts(accData.accounts || []);
+    } catch (_) {}
+  }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
+
+  useEffect(() => {
+    loadQuickRepliesAndAccounts();
+  }, [loadQuickRepliesAndAccounts]);
+
+  useEffect(() => {
+    if (selectedId) loadThread(selectedId);
+  }, [selectedId, loadThread]);
+
+  async function handleToggleHandover() {
+    if (!detail) return;
+    const nextStatus = detail.handoverStatus === 'HUMAN' ? 'BOT' : 'HUMAN';
+    try {
+      const res = await fetch(`/api/conversations/${detail.id}/handover`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ handoverStatus: nextStatus })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.error || 'Gagal mengubah mode handover.', 'ri-error-warning-line');
+        return;
+      }
+      showToast(
+        nextStatus === 'HUMAN'
+          ? 'Percakapan diambil alih manual (bot dijeda untuk thread ini)'
+          : 'Percakapan dikembalikan ke bot otomatis'
+      );
+      await loadThread(detail.id);
+      await loadConversations();
+    } catch (_) {
+      showToast('Gagal mengubah mode handover.', 'ri-error-warning-line');
+    }
+  }
+
+  async function handleSendReply(e) {
+    e.preventDefault();
+    if (!detail) return;
+    setSending(true);
+    try {
+      const res = await fetch(`/api/conversations/${detail.id}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messageType: msgType,
+          messageText: msgType === 'TEXT' ? replyText : '',
+          mediaUrl: msgType === 'TEXT' ? '' : mediaUrl
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'Gagal mengirim pesan ke Instagram.', 'ri-error-warning-line');
+        return;
+      }
+      setReplyText('');
+      setMediaUrl('');
+      showToast('Pesan terkirim melalui Instagram Messaging API');
+      await loadThread(detail.id);
+      await loadConversations();
+    } catch (_) {
+      showToast('Gagal mengirim pesan.', 'ri-error-warning-line');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleCreateQuickReply(e) {
+    e.preventDefault();
+    const accountId = detail?.instagramAccountId || accounts[0]?.id;
+    if (!accountId) {
+      showToast('Hubungkan akun Instagram terlebih dahulu.', 'ri-alert-line');
+      return;
+    }
+    try {
+      const res = await fetch('/api/quick-replies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          instagramAccountId: accountId,
+          title: qrTitle,
+          message: qrMessage
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menyimpan quick reply.', 'ri-error-warning-line');
+        return;
+      }
+      setQrTitle('');
+      setQrMessage('');
+      showToast('Quick reply disimpan');
+      await loadQuickRepliesAndAccounts();
+    } catch (_) {
+      showToast('Gagal menyimpan quick reply.', 'ri-error-warning-line');
+    }
+  }
+
+  async function handleDeleteQuickReply(id) {
+    try {
+      const res = await fetch(`/api/quick-replies/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Quick reply dihapus');
+        await loadQuickRepliesAndAccounts();
+      }
+    } catch (_) {}
+  }
+
+  return (
+    <>
+      <div className="toolbar-row" style={{ marginBottom: '14px' }}>
+        <div className="filter-pills">
+          {[
+            { id: 'all', label: 'Semua' },
+            { id: 'BOT', label: 'Bot Otomatis' },
+            { id: 'HUMAN', label: 'Handover Manual' }
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              className={`pill-btn ${handoverFilter === pill.id ? 'active' : ''}`.trim()}
+              type="button"
+              onClick={() => setHandoverFilter(pill.id)}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="inbox-layout">
+        <section className="card thread-list-card">
+          <input
+            id="inboxSearchInput"
+            className="form-input"
+            type="search"
+            placeholder="Cari pengirim / pesan..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <div id="threadList" className="thread-list">
+            {loadingList ? (
+              <p className="card-desc" style={{ padding: '18px 8px', textAlign: 'center' }}>
+                Memuat percakapan...
+              </p>
+            ) : conversations.length === 0 ? (
+              <p className="card-desc" style={{ padding: '18px 8px', textAlign: 'center' }}>
+                Belum ada percakapan DM masuk dari Webhook.
+              </p>
+            ) : (
+              conversations.map((c) => (
+                <button
+                  key={c.id}
+                  className={`thread-item ${c.id === selectedId ? 'active' : ''}`.trim()}
+                  type="button"
+                  onClick={() => setSelectedId(c.id)}
+                >
+                  <div className="thread-top">
+                    <span className="thread-user">{c.participantUsername || c.participantId}</span>
+                    <span className="thread-time">
+                      {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
+                    </span>
+                  </div>
+                  <div className="thread-snippet">{c.lastMessagePreview || '(Lampiran)'}</div>
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
+                    <span className={`badge ${c.handoverStatus === 'BOT' ? 'badge-green' : 'badge-amber'}`}>
+                      {c.handoverStatus === 'BOT' ? 'Bot Aktif' : 'Manual Admin'}
+                    </span>
+                    {c.unreadCount > 0 && <span className="badge badge-blue">{c.unreadCount} baru</span>}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="card thread-chat-card">
+          <div className="thread-chat-header">
+            <div>
+              <h2 id="activeLeadUsername" className="card-title">
+                {detail ? detail.participantUsername || detail.participantId : 'Pilih Percakapan'}
+              </h2>
+              <span id="activeLeadStatusLine" className="card-desc">
+                {detail
+                  ? `@${detail.accountUsername} • ${detail.handoverStatus === 'BOT' ? 'Bot Otomatis' : 'Diambil Alih Admin'} • ${
+                      detail.windowActive ? 'Jendela 24j Aktif' : 'Di Luar Jendela 24j'
+                    }`
+                  : 'Riwayat sementara akan muncul saat pesan masuk melalui Webhook.'}
+              </span>
+            </div>
+            <div className="action-row">
+              <button className="btn-ghost" type="button" onClick={() => setQrModalOpen(true)}>
+                <i className="ri-chat-quote-line" aria-hidden="true" />
+                <span>Quick Reply</span>
+              </button>
+              {detail && (
+                <button className="btn-ghost" type="button" onClick={handleToggleHandover}>
+                  <i className="ri-user-settings-line" aria-hidden="true" />
+                  <span>{detail.handoverStatus === 'HUMAN' ? 'Kembalikan ke Bot' : 'Ambil Alih Manual'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div id="threadMessages" className="thread-messages">
+            {loadingThread ? (
+              <p className="card-desc" style={{ margin: 'auto', textAlign: 'center' }}>
+                Memuat pesan...
+              </p>
+            ) : !detail ? (
+              <p className="card-desc" style={{ margin: 'auto', textAlign: 'center' }}>
+                Pilih salah satu percakapan di panel kiri untuk melihat riwayat pesan sementara.
+              </p>
+            ) : messages.length === 0 ? (
+              <p className="card-desc" style={{ margin: 'auto', textAlign: 'center' }}>
+                Belum ada pesan tersimpan (atau pesan telah melewati masa retensi).
+              </p>
+            ) : (
+              messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`chat-bubble ${m.direction === 'INCOMING' ? 'incoming' : 'outgoing'}`.trim()}
+                >
+                  <span className="chat-meta">
+                    {m.direction === 'INCOMING' ? detail.participantUsername || detail.participantId : 'Bot / Admin'} &bull;{' '}
+                    {new Date(m.createdAt).toLocaleString('id-ID')} &bull; {m.deliveryStatus}
+                  </span>
+                  {m.messageText && <div>{m.messageText}</div>}
+                  {m.mediaReference && (
+                    <div style={{ marginTop: '6px' }}>
+                      <a
+                        href={m.mediaReference}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'var(--text-accent)', textDecoration: 'underline', fontSize: '0.78rem' }}
+                      >
+                        Referensi {m.messageType} (tautan eksternal sementara)
+                      </a>
+                    </div>
+                  )}
+                  {m.errorMessage && (
+                    <div style={{ marginTop: '4px', fontSize: '0.72rem', color: 'var(--brand-rose)' }}>
+                      Error: {m.errorMessage}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <form id="inboxReplyForm" className="thread-reply-bar" onSubmit={handleSendReply} style={{ flexWrap: 'wrap' }}>
+            <select
+              className="form-select"
+              style={{ width: '115px' }}
+              value={msgType}
+              onChange={(e) => setMsgType(e.target.value)}
+              disabled={!detail || sending}
+              aria-label="Jenis pesan"
+            >
+              <option value="TEXT">Teks</option>
+              <option value="IMAGE">Gambar</option>
+              <option value="VIDEO">Video</option>
+            </select>
+
+            {msgType === 'TEXT' ? (
+              <input
+                id="inboxReplyInput"
+                className="form-input"
+                style={{ flex: 1, minWidth: '180px' }}
+                type="text"
+                placeholder="Ketik balasan manual sebagai admin..."
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                disabled={!detail || sending}
+                required
+              />
+            ) : (
+              <input
+                className="form-input"
+                style={{ flex: 1, minWidth: '180px' }}
+                type="url"
+                placeholder={`Masukkan URL HTTPS ${msgType === 'IMAGE' ? 'gambar (maks 8MB)' : 'video (maks 25MB)'}...`}
+                value={mediaUrl}
+                onChange={(e) => setMediaUrl(e.target.value)}
+                disabled={!detail || sending}
+                required
+              />
+            )}
+
+            <button className="btn btn-primary" type="submit" disabled={!detail || sending}>
+              <i className="ri-send-plane-fill" aria-hidden="true" />
+              <span>{sending ? 'Mengirim...' : 'Kirim'}</span>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <Modal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        title="Quick Replies Tersimpan"
+        titleId="templateModalTitle"
+      >
+        <div className="flow-steps" style={{ marginBottom: '16px' }}>
+          {quickReplies.length === 0 ? (
+            <p className="card-desc">Belum ada quick reply tersimpan di database.</p>
+          ) : (
+            quickReplies.map((qr) => (
+              <div key={qr.id} className="flow-step-box" style={{ justifyContent: 'space-between' }}>
+                <button
+                  type="button"
+                  style={{ textAlign: 'left', flex: 1 }}
+                  onClick={() => {
+                    setMsgType('TEXT');
+                    setReplyText(qr.message);
+                    setQrModalOpen(false);
+                  }}
+                >
+                  <strong>{qr.title}</strong>
+                  <p className="card-desc">{qr.message}</p>
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ color: 'var(--brand-rose)' }}
+                  onClick={() => handleDeleteQuickReply(qr.id)}
+                  aria-label={`Hapus ${qr.title}`}
+                >
+                  <i className="ri-delete-bin-line" aria-hidden="true" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        <form className="form-grid" onSubmit={handleCreateQuickReply}>
+          <div className="form-group full">
+            <label className="form-label" htmlFor="qrTitleInput">
+              Tambah Quick Reply Baru
+            </label>
+            <input
+              id="qrTitleInput"
+              className="form-input"
+              type="text"
+              placeholder="Judul singkat (misal: Info Ongkir)"
+              value={qrTitle}
+              onChange={(e) => setQrTitle(e.target.value)}
+              required
+            />
+          </div>
+          <div className="form-group full">
+            <textarea
+              className="form-textarea"
+              placeholder="Isi pesan quick reply..."
+              value={qrMessage}
+              onChange={(e) => setQrMessage(e.target.value)}
+              required
+            />
+          </div>
+          <div className="form-group full modal-footer">
+            <button className="btn btn-secondary" type="button" onClick={() => setQrModalOpen(false)}>
+              Tutup
+            </button>
+            <button className="btn btn-primary" type="submit">
+              Simpan Quick Reply
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
