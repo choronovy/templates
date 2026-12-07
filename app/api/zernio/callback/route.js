@@ -1,15 +1,17 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
+import { ensureEnvLoaded } from '@/lib/env';
 import { getPrisma } from '@/lib/prisma';
 import { verifyOAuthStateToken } from '@/lib/instagram/oauth';
 import { fetchZernioInstagramAccounts } from '@/lib/zernio/oauth';
 import { recordActivityLog } from '@/lib/services/activityLog';
+import { buildPublicUrl } from '@/lib/url';
 
 const ZERNIO_STATE_COOKIE = 'chronovyr_zernio_state';
 
 function redirectAccounts(request, params) {
-  const target = new URL('/accounts', request.url);
+  const target = buildPublicUrl('/accounts', request);
   for (const [k, v] of Object.entries(params)) {
     if (v) target.searchParams.set(k, v);
   }
@@ -17,9 +19,10 @@ function redirectAccounts(request, params) {
 }
 
 export async function GET(request) {
+  ensureEnvLoaded();
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.redirect(new URL('/login?error=session_expired', request.url));
+    return NextResponse.redirect(buildPublicUrl('/login?error=session_expired', request));
   }
 
   const cookieStore = await cookies();

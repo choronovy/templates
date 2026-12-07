@@ -4,6 +4,7 @@ import { requireApiUser } from '@/lib/auth';
 import { createOAuthStateToken } from '@/lib/instagram/oauth';
 import { getZernioConfig } from '@/lib/zernio/client';
 import { getZernioInstagramConnectUrl, resolveZernioProfileId } from '@/lib/zernio/oauth';
+import { buildPublicUrl } from '@/lib/url';
 
 const ZERNIO_STATE_COOKIE = 'chronovyr_zernio_state';
 
@@ -20,7 +21,7 @@ export async function GET(request) {
     if (isJsonMode) {
       return Response.json({ error: errText, missingConfig: true }, { status: 503 });
     }
-    const target = new URL('/accounts', request.url);
+    const target = buildPublicUrl('/accounts', request);
     target.searchParams.set('oauth_error', errText);
     return NextResponse.redirect(target);
   }
@@ -52,7 +53,7 @@ export async function GET(request) {
     if (isJsonMode) {
       return Response.json({ error: errText }, { status: 500 });
     }
-    const target = new URL('/accounts', request.url);
+    const target = buildPublicUrl('/accounts', request);
     target.searchParams.set('oauth_error', errText);
     return NextResponse.redirect(target);
   }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { buildPublicUrl } from '@/lib/url';
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
@@ -23,7 +24,7 @@ export function proxy(request) {
 
   const sessionCookie = request.cookies.get('chronovyr_session')?.value;
   if (!sessionCookie || !sessionCookie.includes('.')) {
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = buildPublicUrl('/login', request);
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }

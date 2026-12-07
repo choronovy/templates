@@ -5,6 +5,7 @@ import {
   createOAuthStateToken,
   getMetaOAuthConfig
 } from '@/lib/instagram/oauth';
+import { buildPublicUrl } from '@/lib/url';
 
 export async function GET(request) {
   const { user, errorResponse } = await requireApiUser();
@@ -20,7 +21,7 @@ export async function GET(request) {
     if (isJsonMode) {
       return Response.json({ error: errText, missingConfig: true }, { status: 503 });
     }
-    const target = new URL('/accounts', request.url);
+    const target = buildPublicUrl('/accounts', request);
     target.searchParams.set('oauth_error', errText);
     return NextResponse.redirect(target);
   }

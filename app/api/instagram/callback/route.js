@@ -9,9 +9,10 @@ import {
   verifyOAuthStateToken
 } from '@/lib/instagram/oauth';
 import { recordActivityLog } from '@/lib/services/activityLog';
+import { buildPublicUrl } from '@/lib/url';
 
 function redirectAccounts(request, params) {
-  const target = new URL('/accounts', request.url);
+  const target = buildPublicUrl('/accounts', request);
   for (const [k, v] of Object.entries(params)) {
     if (v) target.searchParams.set(k, v);
   }
@@ -21,7 +22,7 @@ function redirectAccounts(request, params) {
 export async function GET(request) {
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.redirect(new URL('/login?error=session_expired', request.url));
+    return NextResponse.redirect(buildPublicUrl('/login?error=session_expired', request));
   }
 
   const { searchParams } = new URL(request.url);
