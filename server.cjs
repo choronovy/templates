@@ -6,6 +6,9 @@ const { createServer } = require('node:http');
 const dotenv = require('dotenv');
 const next = require('next');
 
+process.chdir(__dirname);
+globalThis.__CHRONOVYR_APP_DIR = __dirname;
+
 const envPath = path.join(__dirname, '.env');
 if (fs.existsSync(envPath)) {
   const result = dotenv.config({ path: envPath, override: true });

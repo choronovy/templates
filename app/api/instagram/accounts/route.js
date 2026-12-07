@@ -6,7 +6,7 @@ import { getZernioConfig } from '@/lib/zernio/client';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  ensureEnvLoaded();
+  const envDiag = ensureEnvLoaded();
   const { user, errorResponse } = await requireApiUser();
   if (errorResponse) return errorResponse;
 
@@ -68,7 +68,8 @@ export async function GET() {
       },
       {
         headers: {
-          'Cache-Control': 'no-store, max-age=0'
+          'Cache-Control': 'no-store, max-age=0',
+          'X-Zernio-Diag': `found=${envDiag.envFound};parsed=${Boolean(envDiag.parsedHasKey)};key=${zernio.apiKey ? 1 : 0};redir=${zernio.redirectUri ? 1 : 0};appDir=${Boolean(envDiag.appDirSet)}`
         }
       }
     );
