@@ -145,7 +145,6 @@ html,
 .thread-messages,
 .thread-list,
 .sim-chat-window,
-.sidebar-nav,
 .cmd-list,
 .modal-box {
   scrollbar-width: thin;
@@ -165,22 +164,21 @@ html,
   .thread-messages,
   .thread-list,
   .sim-chat-window,
-  .sidebar-nav,
   .cmd-list,
   .modal-box {
     scrollbar-width: auto;
   }
 
-  :is(html, .thread-messages, .thread-list, .sim-chat-window, .sidebar-nav, .cmd-list, .modal-box)::-webkit-scrollbar {
+  :is(html, .thread-messages, .thread-list, .sim-chat-window, .cmd-list, .modal-box)::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
-  :is(html, .thread-messages, .thread-list, .sim-chat-window, .sidebar-nav, .cmd-list, .modal-box)::-webkit-scrollbar-track {
+  :is(html, .thread-messages, .thread-list, .sim-chat-window, .cmd-list, .modal-box)::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
   }
 
-  :is(html, .thread-messages, .thread-list, .sim-chat-window, .sidebar-nav, .cmd-list, .modal-box)::-webkit-scrollbar-thumb {
+  :is(html, .thread-messages, .thread-list, .sim-chat-window, .cmd-list, .modal-box)::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 999px;
   }
@@ -527,6 +525,12 @@ img {
   gap: 4px;
   flex: 1;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-item {
