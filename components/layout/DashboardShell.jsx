@@ -143,6 +143,7 @@ export function DashboardShell({ user, children }) {
             botActive={botActive}
             hasAccount={Boolean(primaryAccount)}
             onToggleBot={handleToggleBot}
+            onLogout={handleLogout}
           />
           <main className="content-wrap">{children}</main>
         </div>

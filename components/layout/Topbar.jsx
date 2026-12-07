@@ -42,7 +42,8 @@ export function Topbar({
   onToggleSidebarCollapse,
   botActive,
   hasAccount,
-  onToggleBot
+  onToggleBot,
+  onLogout
 }) {
   const router = useRouter();
   const wrapRef = useRef(null);
