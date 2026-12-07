@@ -35,7 +35,15 @@ function renderHighlighted(text, query) {
   return parts;
 }
 
-export function Topbar({ onOpenMobileMenu, botActive, hasAccount, onToggleBot, onLogout }) {
+export function Topbar({
+  onOpenMobileMenu,
+  sidebarCollapsed = false,
+  onToggleSidebarCollapse,
+  botActive,
+  hasAccount,
+  onToggleBot,
+  onLogout
+}) {
   const router = useRouter();
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
@@ -241,6 +249,19 @@ export function Topbar({ onOpenMobileMenu, botActive, hasAccount, onToggleBot, o
         >
           <i className="ri-menu-2-line" aria-hidden="true" />
         </button>
+
+        {onToggleSidebarCollapse && (
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={onToggleSidebarCollapse}
+            aria-label={sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            title={sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            aria-pressed={sidebarCollapsed}
+          >
+            <i className={sidebarCollapsed ? 'ri-sidebar-unfold-line' : 'ri-sidebar-fold-line'} aria-hidden="true" />
+          </button>
+        )}
 
         <div id="topbarSearchWrap" ref={wrapRef} className="topbar-search-wrap">
           <label className="topbar-search-box" htmlFor="topbarSearchInput">

@@ -127,7 +127,6 @@ export function DashboardShell({ user, children }) {
         <Sidebar
           isOpen={sidebarOpen}
           collapsed={sidebarCollapsed}
-          onToggleCollapse={toggleSidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
           botActive={botActive}
           accountHandle={primaryAccount ? `@${primaryAccount.username}` : 'Belum terhubung'}
@@ -138,6 +137,8 @@ export function DashboardShell({ user, children }) {
         <div className="main-area">
           <Topbar
             onOpenMobileMenu={() => setSidebarOpen((prev) => !prev)}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebarCollapse={toggleSidebarCollapsed}
             botActive={botActive}
             hasAccount={Boolean(primaryAccount)}
             onToggleBot={handleToggleBot}

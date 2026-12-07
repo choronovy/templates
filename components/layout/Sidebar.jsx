@@ -32,7 +32,6 @@ const NAV_GROUPS = [
 export function Sidebar({
   isOpen,
   collapsed = false,
-  onToggleCollapse,
   onClose,
   botActive = false,
   accountHandle = 'Belum terhubung',
@@ -80,18 +79,6 @@ export function Sidebar({
           </div>
           <span className="brand-sub">{user?.name || 'Automation Control'}</span>
         </div>
-        {onToggleCollapse && (
-          <button
-            type="button"
-            className="sidebar-collapse-btn"
-            onClick={onToggleCollapse}
-            aria-label={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            title={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            aria-pressed={collapsed}
-          >
-            <i className={collapsed ? 'ri-sidebar-unfold-line' : 'ri-sidebar-fold-line'} aria-hidden="true" />
-          </button>
-        )}
       </div>
 
       <div className="ig-account-pill" title={`${accountHandle} (${botActive ? 'Otomasi Aktif' : 'Otomasi Nonaktif'})`}>

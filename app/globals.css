@@ -282,17 +282,16 @@ img {
 }
 
 .sidebar-collapse-btn {
-  margin-left: auto;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   cursor: pointer;
   flex-shrink: 0;
   transition: all var(--trans-fast);
@@ -315,14 +314,8 @@ img {
   }
 
   .app-shell.sidebar-collapsed .sidebar-brand {
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 2px 0 14px;
-  }
-
-  .app-shell.sidebar-collapsed .sidebar-collapse-btn {
-    margin-left: 0;
+    justify-content: center;
+    padding: 4px 0 18px;
   }
 
   .app-shell.sidebar-collapsed .brand-text-col,
