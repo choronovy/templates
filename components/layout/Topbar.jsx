@@ -270,7 +270,7 @@ export function Topbar({
             title={sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
             aria-pressed={sidebarCollapsed}
           >
-            <i className={sidebarCollapsed ? 'ri-sidebar-unfold-line' : 'ri-sidebar-fold-line'} aria-hidden="true" />
+            <i className={sidebarCollapsed ? 'ri-menu-unfold-line' : 'ri-menu-fold-line'} aria-hidden="true" />
           </button>
         )}
 

@@ -280,25 +280,24 @@ img {
 }
 
 .sidebar-collapse-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--border-card);
-  background: var(--bg-card);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--trans-fast);
+  transition: color var(--trans-fast), transform var(--trans-fast);
 }
 
 .sidebar-collapse-btn:hover {
   color: var(--text-primary);
-  border-color: var(--border-medium);
-  background: rgba(37, 99, 235, 0.12);
+  background: transparent;
 }
 
 @media (min-width: 861px) {
@@ -2029,8 +2028,8 @@ img {
    ========================================================================== */
 .inbox-layout {
   display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 18px;
+  grid-template-columns: 270px 1fr;
+  gap: 16px;
   height: calc(100dvh - 208px);
   min-height: 410px;
   max-height: 760px;
@@ -2039,8 +2038,8 @@ img {
 .thread-list-card {
   display: flex;
   flex-direction: column;
-  padding: 14px;
-  gap: 10px;
+  padding: 12px;
+  gap: 8px;
   min-height: 0;
   height: 100%;
 }
@@ -2048,7 +2047,7 @@ img {
 .thread-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -2057,13 +2056,13 @@ img {
 .thread-item {
   width: 100%;
   text-align: left;
-  padding: 12px;
-  border-radius: 12px;
+  padding: 9px 11px;
+  border-radius: 10px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   transition: all var(--trans-fast);
 }
 

@@ -399,17 +399,19 @@ export default function InboxPage() {
                 >
                   <div className="thread-top">
                     <span className="thread-user">{c.participantUsername || c.participantId}</span>
-                    <span className="thread-time">
-                      {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                      {c.unreadCount > 0 && <span className="badge badge-blue">{c.unreadCount}</span>}
+                      <span className="thread-time">
+                        {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
+                      </span>
+                    </div>
                   </div>
                   <div className="thread-snippet">{c.lastMessagePreview || '(Lampiran)'}</div>
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
-                    <span className={`badge ${c.handoverStatus === 'BOT' ? 'badge-green' : 'badge-amber'}`}>
-                      {c.handoverStatus === 'BOT' ? 'Bot Aktif' : 'Manual Admin'}
-                    </span>
-                    {c.unreadCount > 0 && <span className="badge badge-blue">{c.unreadCount} baru</span>}
-                  </div>
+                  {c.handoverStatus === 'HUMAN' && (
+                    <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
+                      <span className="badge badge-amber">Manual Admin</span>
+                    </div>
+                  )}
                 </button>
               ))
             )}
