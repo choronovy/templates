@@ -351,77 +351,44 @@ export default function DashboardPage() {
         </article>
       </div>
 
-      {/* Recent Conversations & Logs */}
-      <div className="dashboard-grid">
-        <article className="card">
-          <div className="card-header">
-            <div className="card-title-group">
-              <div className="card-icon">
-                <i className="ri-inbox-2-line" aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="card-title">Percakapan Terbaru</h3>
-                <p className="card-desc">Riwayat sementara pelanggan terbaru</p>
-              </div>
+      {/* Recent Conversations */}
+      <article className="card">
+        <div className="card-header">
+          <div className="card-title-group">
+            <div className="card-icon">
+              <i className="ri-inbox-2-line" aria-hidden="true" />
             </div>
-            <Link className="btn btn-secondary btn-sm" href="/inbox">
-              <span>Buka Inbox</span>
-              <i className="ri-arrow-right-line" aria-hidden="true" />
-            </Link>
+            <div>
+              <h3 className="card-title">Percakapan Terbaru</h3>
+              <p className="card-desc">Riwayat sementara pelanggan terbaru</p>
+            </div>
           </div>
-          <div className="log-feed">
-            {data.recentConversations.length === 0 ? (
-              <p className="card-desc" style={{ padding: '14px' }}>
-                Belum ada percakapan DM masuk.
-              </p>
-            ) : (
-              data.recentConversations.map((c) => (
-                <Link key={c.id} href={`/inbox?conversation=${c.id}`} className="log-item">
-                  <span className="log-time">{c.handoverStatus}</span>
+          <Link className="btn btn-secondary btn-sm" href="/inbox">
+            <span>Buka Inbox</span>
+            <i className="ri-arrow-right-line" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="log-feed">
+          {data.recentConversations.length === 0 ? (
+            <p className="card-desc" style={{ padding: '14px' }}>
+              Belum ada percakapan DM masuk.
+            </p>
+          ) : (
+            data.recentConversations.map((c) => (
+              <Link key={c.id} href={`/inbox?conversation=${c.id}`} className="recent-conv-item">
+                <div className="recent-conv-main">
                   <span className="badge badge-blue">{c.participantUsername || c.participantId}</span>
-                  <span className="log-msg">{c.lastMessagePreview || '(Lampiran)'}</span>
-                  <span className="log-target">
-                    {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
-                  </span>
-                </Link>
-              ))
-            )}
-          </div>
-        </article>
-
-        <article className="card">
-          <div className="card-header">
-            <div className="card-title-group">
-              <div className="card-icon">
-                <i className="ri-pulse-line" aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="card-title">Aktivitas Bot Terbaru</h3>
-                <p className="card-desc">Eksekusi webhook, rule, dan pengiriman pesan</p>
-              </div>
-            </div>
-            <Link className="btn btn-secondary btn-sm" href="/logs">
-              <span>Semua Log</span>
-              <i className="ri-arrow-right-line" aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="log-feed">
-            {data.recentLogs.length === 0 ? (
-              <p className="card-desc" style={{ padding: '14px' }}>
-                Belum ada aktivitas bot tercatat.
-              </p>
-            ) : (
-              data.recentLogs.map((log) => (
-                <div key={log.id} className="log-item">
-                  <span className="log-time">{new Date(log.createdAt).toLocaleTimeString('id-ID')}</span>
-                  <span className="badge badge-cyan">{log.activityType}</span>
-                  <span className="log-msg">{log.description}</span>
+                  {c.handoverStatus === 'HUMAN' && <span className="badge badge-amber">Manual Admin</span>}
+                  <span className="recent-conv-preview">{c.lastMessagePreview || '(Lampiran)'}</span>
                 </div>
-              ))
-            )}
-          </div>
-        </article>
-      </div>
+                <span className="log-target">
+                  {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
+                </span>
+              </Link>
+            ))
+          )}
+        </div>
+      </article>
     </>
   );
 }
