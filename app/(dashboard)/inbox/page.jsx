@@ -27,12 +27,57 @@ export default function InboxPage() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrTitle, setQrTitle] = useState('');
   const [qrMessage, setQrMessage] = useState('');
+  const [slashDismissed, setSlashDismissed] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
 
   const threadBoxRef = useRef(null);
+  const replyInputRef = useRef(null);
   const prevMsgCountRef = useRef(0);
   const prevSelectedRef = useRef('');
   const pollBusyRef = useRef(false);
   const syncBusyRef = useRef(false);
+
+  const isSlashMode = msgType === 'TEXT' && replyText.startsWith('/') && !slashDismissed;
+  const slashQuery = isSlashMode ? replyText.slice(1).trim().toLowerCase() : '';
+  const filteredQuickReplies = isSlashMode
+    ? quickReplies.filter((qr) => {
+        const cleanTitle = String(qr.title || '').replace(/^\/+/, '').toLowerCase();
+        return (
+          !slashQuery ||
+          cleanTitle.includes(slashQuery) ||
+          String(qr.message || '').toLowerCase().includes(slashQuery)
+        );
+      })
+    : [];
+
+  function applyQuickReply(qr) {
+    setMsgType('TEXT');
+    setReplyText(qr.message);
+    setSlashDismissed(true);
+    setSlashIndex(0);
+    setTimeout(() => replyInputRef.current?.focus(), 0);
+  }
+
+  function handleReplyKeyDown(e) {
+    if (!isSlashMode) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setSlashDismissed(true);
+      return;
+    }
+    if (filteredQuickReplies.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSlashIndex((prev) => (prev + 1) % filteredQuickReplies.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSlashIndex((prev) => (prev - 1 + filteredQuickReplies.length) % filteredQuickReplies.length);
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      const chosen = filteredQuickReplies[Math.min(slashIndex, filteredQuickReplies.length - 1)];
+      if (chosen) applyQuickReply(chosen);
+    }
+  }
 
   const loadConversations = useCallback(
     async ({ silent = false } = {}) => {
@@ -446,6 +491,54 @@ export default function InboxPage() {
           </div>
 
           <form id="inboxReplyForm" className="thread-reply-bar" onSubmit={handleSendReply} style={{ flexWrap: 'wrap' }}>
+            {isSlashMode && (
+              <div className="slash-reply-menu" role="listbox" aria-label="Pilih Quick Reply">
+                <div className="slash-reply-head">
+                  <span>Quick Reply (↑↓ pilih, Enter pakai, Esc tutup)</span>
+                  <button
+                    type="button"
+                    className="login-inline-link"
+                    onClick={() => {
+                      setSlashDismissed(true);
+                      if (slashQuery && !qrTitle) setQrTitle(slashQuery);
+                      setQrModalOpen(true);
+                    }}
+                  >
+                    + Tambah Baru
+                  </button>
+                </div>
+                {filteredQuickReplies.length === 0 ? (
+                  <div className="slash-reply-empty">
+                    Belum ada Quick Reply cocok untuk <code>/{slashQuery}</code>. Klik <strong>+ Tambah Baru</strong> untuk
+                    membuatnya.
+                  </div>
+                ) : (
+                  <div className="slash-reply-list">
+                    {filteredQuickReplies.map((qr, idx) => {
+                      const cleanCmd = String(qr.title || '').replace(/^\/+/, '');
+                      return (
+                        <button
+                          key={qr.id}
+                          type="button"
+                          role="option"
+                          aria-selected={idx === slashIndex}
+                          className={`slash-reply-item ${idx === slashIndex ? 'active' : ''}`.trim()}
+                          onMouseEnter={() => setSlashIndex(idx)}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            applyQuickReply(qr);
+                          }}
+                        >
+                          <span className="slash-reply-cmd">/{cleanCmd}</span>
+                          <span className="slash-reply-msg">{qr.message}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             <select
               className="form-select"
               style={{ width: '115px' }}
@@ -461,13 +554,20 @@ export default function InboxPage() {
 
             {msgType === 'TEXT' ? (
               <input
+                ref={replyInputRef}
                 id="inboxReplyInput"
                 className="form-input"
                 style={{ flex: 1, minWidth: '180px' }}
                 type="text"
-                placeholder="Ketik balasan manual sebagai admin..."
+                placeholder="Ketik balasan atau / untuk Quick Reply..."
+                autoComplete="off"
                 value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
+                onChange={(e) => {
+                  setReplyText(e.target.value);
+                  setSlashDismissed(false);
+                  setSlashIndex(0);
+                }}
+                onKeyDown={handleReplyKeyDown}
                 disabled={!detail || sending}
                 required
               />
@@ -539,7 +639,7 @@ export default function InboxPage() {
               id="qrTitleInput"
               className="form-input"
               type="text"
-              placeholder="Judul singkat (misal: Info Ongkir)"
+              placeholder="Shortcut tanpa spasi (misal: sapa -> ketik /sapa di chat)"
               value={qrTitle}
               onChange={(e) => setQrTitle(e.target.value)}
               required
