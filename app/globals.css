@@ -2029,9 +2029,11 @@ img {
    ========================================================================== */
 .inbox-layout {
   display: grid;
-  grid-template-columns: 330px 1fr;
+  grid-template-columns: 300px 1fr;
   gap: 18px;
-  min-height: 540px;
+  height: calc(100dvh - 208px);
+  min-height: 410px;
+  max-height: 760px;
 }
 
 .thread-list-card {
@@ -2039,14 +2041,17 @@ img {
   flex-direction: column;
   padding: 14px;
   gap: 10px;
+  min-height: 0;
+  height: 100%;
 }
 
 .thread-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  max-height: 490px;
 }
 
 .thread-item {
@@ -2102,33 +2107,37 @@ img {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+  min-height: 0;
+  height: 100%;
 }
 
 .thread-chat-header {
-  padding: 16px 20px;
+  padding: 13px 18px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .thread-messages {
   flex: 1;
-  padding: 18px 20px;
+  min-height: 0;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 390px;
   overflow-y: auto;
   background: var(--bg-surface);
 }
 
 .thread-reply-bar {
-  padding: 14px 18px;
+  padding: 12px 16px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -2631,6 +2640,18 @@ img {
   .settings-grid,
   .inbox-layout {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+  }
+
+  .thread-list {
+    max-height: 240px;
+  }
+
+  .thread-messages {
+    min-height: 280px;
+    max-height: 52dvh;
   }
 
   .hero-banner {
