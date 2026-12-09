@@ -144,12 +144,12 @@ export function Sidebar({
         <Link
           className={`nav-item ${isDashboardActive ? 'active' : ''}`.trim()}
           href="/dashboard"
-          title="Ringkasan"
+          title="Dashboard"
           aria-current={isDashboardActive ? 'page' : undefined}
           onClick={onClose}
         >
           <i className="ri-dashboard-3-line" aria-hidden="true" />
-          <span>Ringkasan</span>
+          <span>Dashboard</span>
         </Link>
 
         {NAV_GROUPS.map((group) => {

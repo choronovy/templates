@@ -60,7 +60,7 @@ export function Topbar({
         tab: 'Halaman',
         group: 'Halaman Dashboard',
         cat: 'Halaman',
-        title: 'Ringkasan Dashboard',
+        title: 'Dashboard',
         subtitle: 'Statistik akun, pesan masuk/keluar, dan penguji rule',
         icon: 'ri-dashboard-3-line',
         tone: '',
