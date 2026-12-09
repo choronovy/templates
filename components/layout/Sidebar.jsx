@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const GROUPS_KEY = 'CHRONOVYR_SIDEBAR_GROUPS_V1';
 
@@ -41,15 +41,43 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [openGroups, setOpenGroups] = useState({ automation: true, system: false });
+  const prevActiveGroupRef = useRef(undefined);
 
   useEffect(() => {
+    const activeGroup = NAV_GROUPS.find((group) =>
+      group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    );
+    prevActiveGroupRef.current = activeGroup?.key || null;
+
     try {
-      const saved = JSON.parse(localStorage.getItem(GROUPS_KEY) || 'null');
+      const raw = localStorage.getItem(GROUPS_KEY);
+      const saved = raw ? JSON.parse(raw) : null;
       if (saved && typeof saved === 'object') {
         setOpenGroups((prev) => ({ ...prev, ...saved }));
+      } else if (activeGroup) {
+        setOpenGroups((prev) => ({ ...prev, [activeGroup.key]: true }));
       }
     } catch (_) {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const activeGroup = NAV_GROUPS.find((group) =>
+      group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    );
+    const nextKey = activeGroup?.key || null;
+    if (nextKey && prevActiveGroupRef.current !== undefined && prevActiveGroupRef.current !== nextKey) {
+      setOpenGroups((prev) => {
+        if (prev[nextKey]) return prev;
+        const next = { ...prev, [nextKey]: true };
+        try {
+          localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+    }
+    prevActiveGroupRef.current = nextKey;
+  }, [pathname]);
 
   function toggleGroup(key) {
     setOpenGroups((prev) => {
@@ -114,7 +142,7 @@ export function Sidebar({
 
         {NAV_GROUPS.map((group) => {
           const hasActiveChild = group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-          const groupOpen = hasActiveChild || Boolean(openGroups[group.key]);
+          const groupOpen = Boolean(openGroups[group.key]);
 
           return (
             <div
