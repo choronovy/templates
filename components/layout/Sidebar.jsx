@@ -33,6 +33,7 @@ export function Sidebar({
   isOpen,
   collapsed = false,
   onClose,
+  onExpand,
   onLogout,
   botActive = false,
   accountHandle = 'Belum terhubung',
@@ -80,6 +81,17 @@ export function Sidebar({
   }, [pathname]);
 
   function toggleGroup(key) {
+    if (collapsed) {
+      onExpand?.();
+      setOpenGroups((prev) => {
+        const next = { ...prev, [key]: true };
+        try {
+          localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+        } catch (_) {}
+        return next;
+      });
+      return;
+    }
     setOpenGroups((prev) => {
       const next = { ...prev, [key]: !prev[key] };
       try {
@@ -153,7 +165,8 @@ export function Sidebar({
               <button
                 className="nav-item nav-dropdown-toggle"
                 type="button"
-                aria-expanded={groupOpen}
+                title={group.label}
+                aria-expanded={collapsed ? false : groupOpen}
                 onClick={() => toggleGroup(group.key)}
               >
                 <i className={group.icon} aria-hidden="true" />

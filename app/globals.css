@@ -318,7 +318,7 @@ img {
   .app-shell.sidebar-collapsed .brand-text-col,
   .app-shell.sidebar-collapsed .ig-account-meta,
   .app-shell.sidebar-collapsed .sidebar-section-label,
-  .app-shell.sidebar-collapsed .nav-dropdown-toggle,
+  .app-shell.sidebar-collapsed .nav-submenu,
   .app-shell.sidebar-collapsed .nav-item > span,
   .app-shell.sidebar-collapsed .nav-subitem > span,
   .app-shell.sidebar-collapsed .nav-count,
@@ -333,17 +333,6 @@ img {
 
   .app-shell.sidebar-collapsed .sidebar-nav {
     margin-top: 12px;
-    gap: 6px;
-  }
-
-  .app-shell.sidebar-collapsed .nav-submenu {
-    grid-template-rows: 1fr;
-  }
-
-  .app-shell.sidebar-collapsed .nav-submenu-inner {
-    margin-left: 0;
-    padding: 0;
-    border-left: none;
     gap: 6px;
   }
 

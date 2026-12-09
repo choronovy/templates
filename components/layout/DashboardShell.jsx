@@ -22,6 +22,13 @@ export function DashboardShell({ user, children }) {
     } catch (_) {}
   }, []);
 
+  function expandSidebar() {
+    setSidebarCollapsed(false);
+    try {
+      localStorage.setItem('CHRONOVYR_SIDEBAR_COLLAPSED_V1', '0');
+    } catch (_) {}
+  }
+
   function toggleSidebarCollapsed() {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -128,6 +135,7 @@ export function DashboardShell({ user, children }) {
           isOpen={sidebarOpen}
           collapsed={sidebarCollapsed}
           onClose={() => setSidebarOpen(false)}
+          onExpand={expandSidebar}
           onLogout={handleLogout}
           botActive={botActive}
           accountHandle={primaryAccount ? `@${primaryAccount.username}` : 'Belum terhubung'}
