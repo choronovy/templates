@@ -22,7 +22,6 @@ export default function InboxPage() {
   const [msgType, setMsgType] = useState('TEXT');
   const [replyText, setReplyText] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
-  const [sending, setSending] = useState(false);
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrTitle, setQrTitle] = useState('');
@@ -36,6 +35,7 @@ export default function InboxPage() {
   const prevSelectedRef = useRef('');
   const pollBusyRef = useRef(false);
   const syncBusyRef = useRef(false);
+  const pendingOptimisticRef = useRef([]);
 
   const isSlashMode = msgType === 'TEXT' && replyText.startsWith('/') && !slashDismissed;
   const slashQuery = isSlashMode ? replyText.slice(1).trim().toLowerCase() : '';
@@ -119,8 +119,13 @@ export default function InboxPage() {
         const res = await fetch(`/api/conversations/${convId}`, { cache: 'no-store' });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          const serverMsgs = data.messages || [];
+          const pendingForConv = pendingOptimisticRef.current
+            .filter((p) => p.conversationId === convId)
+            .map((p) => p.msg)
+            .filter((pm) => !serverMsgs.some((sm) => sm.id === pm.id));
           setDetail(data.conversation || null);
-          setMessages(data.messages || []);
+          setMessages([...serverMsgs, ...pendingForConv]);
         }
       } catch (_) {
         if (!silent) showToast('Gagal memuat detail percakapan.', 'ri-error-warning-line');
@@ -268,35 +273,87 @@ export default function InboxPage() {
 
   async function handleSendReply(e) {
     e.preventDefault();
-    if (!detail) return;
-    setSending(true);
-    try {
-      const res = await fetch(`/api/conversations/${detail.id}/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messageType: msgType,
-          messageText: msgType === 'TEXT' ? replyText : '',
-          mediaUrl: msgType === 'TEXT' ? '' : mediaUrl
-        })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showToast(data.error || 'Gagal mengirim pesan ke Instagram.', 'ri-error-warning-line');
-        return;
-      }
-      setReplyText('');
-      setMediaUrl('');
-      showToast('Pesan terkirim');
-      await loadThread(detail.id, { silent: true });
-      await loadConversations({ silent: true });
+    const target = detail;
+    if (!target) return;
+
+    const curType = msgType;
+    const cleanText = curType === 'TEXT' ? replyText.trim() : '';
+    const cleanMedia = curType === 'TEXT' ? '' : mediaUrl.trim();
+    if (curType === 'TEXT' && !cleanText) return;
+    if (curType !== 'TEXT' && !cleanMedia) return;
+
+    const tempId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const nowIso = new Date().toISOString();
+    const optimisticMsg = {
+      id: tempId,
+      direction: 'OUTGOING',
+      messageType: curType,
+      messageText: cleanText || null,
+      mediaReference: cleanMedia || null,
+      deliveryStatus: 'SENT',
+      createdAt: nowIso
+    };
+
+    pendingOptimisticRef.current = [
+      ...pendingOptimisticRef.current,
+      { tempId, conversationId: target.id, msg: optimisticMsg }
+    ];
+
+    setReplyText('');
+    setMediaUrl('');
+    setSlashDismissed(true);
+    setMessages((prev) => [...prev, optimisticMsg]);
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === target.id
+          ? { ...c, lastMessagePreview: cleanText || `[${curType}]`, lastMessageAt: nowIso }
+          : c
+      )
+    );
+    requestAnimationFrame(() => {
       if (threadBoxRef.current) {
         threadBoxRef.current.scrollTop = threadBoxRef.current.scrollHeight;
       }
+      if (curType === 'TEXT') replyInputRef.current?.focus();
+    });
+
+    try {
+      const res = await fetch(`/api/conversations/${target.id}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messageType: curType,
+          messageText: cleanText,
+          mediaUrl: cleanMedia
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      pendingOptimisticRef.current = pendingOptimisticRef.current.filter((p) => p.tempId !== tempId);
+
+      if (!res.ok) {
+        const errMsg = data.error || 'Gagal mengirim pesan ke Instagram.';
+        showToast(errMsg, 'ri-error-warning-line');
+        setMessages((prev) =>
+          prev.map((m) => (m.id === tempId ? { ...m, deliveryStatus: 'FAILED', errorMessage: errMsg } : m))
+        );
+        return;
+      }
+
+      if (data.message) {
+        setMessages((prev) => {
+          const alreadyHasReal = prev.some((m) => m.id === data.message.id);
+          if (alreadyHasReal) return prev.filter((m) => m.id !== tempId);
+          return prev.map((m) => (m.id === tempId ? data.message : m));
+        });
+      }
+      loadConversations({ silent: true });
     } catch (_) {
-      showToast('Gagal mengirim pesan.', 'ri-error-warning-line');
-    } finally {
-      setSending(false);
+      pendingOptimisticRef.current = pendingOptimisticRef.current.filter((p) => p.tempId !== tempId);
+      const errMsg = 'Gagal mengirim pesan.';
+      showToast(errMsg, 'ri-error-warning-line');
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, deliveryStatus: 'FAILED', errorMessage: errMsg } : m))
+      );
     }
   }
 
@@ -562,7 +619,7 @@ export default function InboxPage() {
               style={{ width: '115px' }}
               value={msgType}
               onChange={(e) => setMsgType(e.target.value)}
-              disabled={!detail || sending}
+              disabled={!detail}
               aria-label="Jenis pesan"
             >
               <option value="TEXT">Teks</option>
@@ -586,7 +643,7 @@ export default function InboxPage() {
                   setSlashIndex(0);
                 }}
                 onKeyDown={handleReplyKeyDown}
-                disabled={!detail || sending}
+                disabled={!detail}
                 required
               />
             ) : (
@@ -597,14 +654,14 @@ export default function InboxPage() {
                 placeholder={`Masukkan URL HTTPS ${msgType === 'IMAGE' ? 'gambar (maks 8MB)' : 'video (maks 25MB)'}...`}
                 value={mediaUrl}
                 onChange={(e) => setMediaUrl(e.target.value)}
-                disabled={!detail || sending}
+                disabled={!detail}
                 required
               />
             )}
 
-            <button className="btn btn-primary" type="submit" disabled={!detail || sending}>
+            <button className="btn btn-primary" type="submit" disabled={!detail}>
               <i className="ri-send-plane-fill" aria-hidden="true" />
-              <span>{sending ? 'Mengirim...' : 'Kirim'}</span>
+              <span>Kirim</span>
             </button>
           </form>
         </section>
