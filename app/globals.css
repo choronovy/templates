@@ -1814,6 +1814,7 @@ img {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow-y: auto;
   z-index: 60;
 }
 
@@ -1824,19 +1825,32 @@ img {
 .modal-box {
   width: 100%;
   max-width: 520px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
   background: var(--bg-card-solid);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-xl);
-  padding: 24px;
+  padding: 22px 24px;
   box-shadow: var(--shadow-lg);
   animation: fadeSlideUp 0.22s ease;
+}
+
+.modal-box .form-grid {
+  gap: 12px 16px;
+}
+
+.modal-box .form-textarea {
+  min-height: 76px;
 }
 
 .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .modal-title {
@@ -1847,6 +1861,7 @@ img {
 .modal-close {
   width: 32px;
   height: 32px;
+  flex-shrink: 0;
   border-radius: 8px;
   background: var(--tag-bg);
   display: grid;
@@ -1858,11 +1873,34 @@ img {
   color: var(--text-primary);
 }
 
-.modal-footer {
+.modal-footer,
+.form-group.modal-footer {
   display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+}
+
+.form-grid .modal-footer,
+.form-grid .form-group.modal-footer {
+  margin-top: 6px;
+}
+
+.rule-condition-row {
+  display: grid;
+  grid-template-columns: 90px 1.2fr 1fr 1.2fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .rule-condition-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .toast-container {

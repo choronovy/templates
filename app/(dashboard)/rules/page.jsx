@@ -438,16 +438,7 @@ export default function RulesPage() {
             </div>
 
             {form.conditions.map((cond, idx) => (
-              <div
-                key={idx}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '90px 1.2fr 1fr 1.2fr auto',
-                  gap: '8px',
-                  marginBottom: '8px',
-                  alignItems: 'center'
-                }}
-              >
+              <div key={idx} className="rule-condition-row">
                 <select
                   className="form-select"
                   value={cond.logicalGroup}
