@@ -4,6 +4,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/ToastProvider';
 
+const THREAD_COLORS_KEY = 'CHRONOVYR_THREAD_COLORS_V1';
+
+const MEJIKUHIBINIU_COLORS = [
+  { id: 'merah', label: 'Merah', hex: '#ef4444' },
+  { id: 'jingga', label: 'Jingga', hex: '#f97316' },
+  { id: 'kuning', label: 'Kuning', hex: '#eab308' },
+  { id: 'hijau', label: 'Hijau', hex: '#22c55e' },
+  { id: 'biru', label: 'Biru', hex: '#3b82f6' },
+  { id: 'nila', label: 'Nila', hex: '#6366f1' },
+  { id: 'ungu', label: 'Ungu', hex: '#a855f7' }
+];
+
+const COLOR_MAP = Object.fromEntries(MEJIKUHIBINIU_COLORS.map((c) => [c.id, c]));
+
 export default function InboxPage() {
   const { showToast } = useToast();
   const [conversations, setConversations] = useState([]);
@@ -15,6 +29,11 @@ export default function InboxPage() {
 
   const [search, setSearch] = useState('');
   const [handoverFilter, setHandoverFilter] = useState('all');
+  const [panelTab, setPanelTab] = useState('all');
+  const [sortOrder, setSortOrder] = useState('desc');
+  const [threadColors, setThreadColors] = useState({});
+  const [colorFilter, setColorFilter] = useState('all');
+  const [colorPickerTargetId, setColorPickerTargetId] = useState('');
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -91,10 +110,9 @@ export default function InboxPage() {
     async ({ silent = false } = {}) => {
       if (!silent) setLoadingList(true);
       try {
-        const res = await fetch(
-          `/api/conversations?handover=${encodeURIComponent(handoverFilter)}&q=${encodeURIComponent(search)}`,
-          { cache: 'no-store' }
-        );
+        const res = await fetch(`/api/conversations?q=${encodeURIComponent(search)}`, {
+          cache: 'no-store'
+        });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
           const list = data.conversations || [];
@@ -112,8 +130,31 @@ export default function InboxPage() {
         if (!silent) setLoadingList(false);
       }
     },
-    [handoverFilter, search, showToast]
+    [search, showToast]
   );
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(THREAD_COLORS_KEY) || '{}');
+      if (saved && typeof saved === 'object') setThreadColors(saved);
+    } catch (_) {}
+  }, []);
+
+  function setConversationColor(convId, colorId) {
+    setThreadColors((prev) => {
+      const next = { ...prev };
+      if (!colorId || next[convId] === colorId) {
+        delete next[convId];
+      } else {
+        next[convId] = colorId;
+      }
+      try {
+        localStorage.setItem(THREAD_COLORS_KEY, JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
+    setColorPickerTargetId('');
+  }
 
   const loadThread = useCallback(
     async (convId, { silent = false } = {}) => {
@@ -578,13 +619,35 @@ export default function InboxPage() {
     } catch (_) {}
   }
 
+  const unreadTotal = conversations.filter((c) => c.unreadCount > 0).length;
+  const activeColorFilterInfo = colorFilter !== 'all' ? COLOR_MAP[colorFilter] : null;
+  const activeDetailColor = detail ? COLOR_MAP[threadColors[detail.id]] : null;
+
+  const displayedConversations = [...conversations]
+    .filter((c) => {
+      if (handoverFilter === 'unreplied' && c.lastMessageDirection !== 'INCOMING') return false;
+      if (handoverFilter === 'HUMAN' && c.handoverStatus !== 'HUMAN') return false;
+      if (panelTab === 'unread' && !(c.unreadCount > 0)) return false;
+      if (panelTab === 'color') {
+        const tag = threadColors[c.id];
+        if (!tag) return false;
+        if (colorFilter !== 'all' && tag !== colorFilter) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const aTime = new Date(a.lastMessageAt || a.createdAt || 0).getTime();
+      const bTime = new Date(b.lastMessageAt || b.createdAt || 0).getTime();
+      return sortOrder === 'asc' ? aTime - bTime : bTime - aTime;
+    });
+
   return (
     <>
       <div className="toolbar-row" style={{ marginBottom: '14px' }}>
         <div className="filter-pills">
           {[
             { id: 'all', label: 'Semua' },
-            { id: 'BOT', label: 'Bot Otomatis' },
+            { id: 'unreplied', label: 'Belum Dibalas' },
             { id: 'HUMAN', label: 'Handover Manual' }
           ].map((pill) => (
             <button
@@ -615,6 +678,91 @@ export default function InboxPage() {
 
       <div className="inbox-layout">
         <section className="card thread-list-card">
+          <div className="inbox-panel-tabs" role="tablist" aria-label="Filter daftar pesan">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panelTab === 'all'}
+              className={`inbox-panel-tab ${panelTab === 'all' ? 'active' : ''}`.trim()}
+              onClick={() => setPanelTab('all')}
+            >
+              <span>Semua</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panelTab === 'unread'}
+              className={`inbox-panel-tab ${panelTab === 'unread' ? 'active' : ''}`.trim()}
+              title="Belum dibaca"
+              onClick={() => setPanelTab('unread')}
+            >
+              <i className="ri-chat-unread-line" aria-hidden="true" />
+              <span>Belum Dibaca</span>
+              {unreadTotal > 0 && <span className="inbox-tab-dot">{unreadTotal}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panelTab === 'color'}
+              className={`inbox-panel-tab ${panelTab === 'color' ? 'active' : ''}`.trim()}
+              title="Filter penanda warna Mejikuhibiniu"
+              onClick={() => setPanelTab('color')}
+            >
+              {activeColorFilterInfo ? (
+                <span className="thread-color-dot" style={{ background: activeColorFilterInfo.hex }} />
+              ) : (
+                <i className="ri-palette-line" aria-hidden="true" />
+              )}
+              <span>Warna</span>
+            </button>
+          </div>
+
+          {panelTab === 'color' && (
+            <div className="color-filter-strip" aria-label="Filter warna mejikuhibiniu">
+              <button
+                type="button"
+                className={`color-filter-all ${colorFilter === 'all' ? 'active' : ''}`.trim()}
+                onClick={() => setColorFilter('all')}
+              >
+                Semua
+              </button>
+              {MEJIKUHIBINIU_COLORS.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  title={col.label}
+                  aria-label={`Filter warna ${col.label}`}
+                  className={`color-swatch-btn ${colorFilter === col.id ? 'active' : ''}`.trim()}
+                  style={{ background: col.hex }}
+                  onClick={() => setColorFilter((prev) => (prev === col.id ? 'all' : col.id))}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="thread-sort-row">
+            <button
+              type="button"
+              className="thread-sort-btn"
+              onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+              title={
+                sortOrder === 'desc'
+                  ? 'Saat ini: Teratas (terbaru di atas). Klik untuk urut dari bawah (terlama di atas).'
+                  : 'Saat ini: Dari bawah (terlama di atas). Klik untuk urut terbaru di atas.'
+              }
+            >
+              <span>Urutan</span>
+              <span className="thread-sort-arrows" aria-hidden="true">
+                <span className={sortOrder === 'asc' ? 'active' : ''}>&uarr;</span>
+                <span className={sortOrder === 'desc' ? 'active' : ''}>&darr;</span>
+              </span>
+              <span className="thread-sort-label">{sortOrder === 'desc' ? 'Teratas' : 'Dari Bawah'}</span>
+            </button>
+            <span className="card-desc" style={{ fontSize: '0.72rem' }}>
+              {displayedConversations.length} chat
+            </span>
+          </div>
+
           <input
             id="inboxSearchInput"
             className="form-input"
@@ -628,35 +776,105 @@ export default function InboxPage() {
               <p className="card-desc" style={{ padding: '18px 8px', textAlign: 'center' }}>
                 Memuat percakapan...
               </p>
-            ) : conversations.length === 0 ? (
+            ) : displayedConversations.length === 0 ? (
               <p className="card-desc" style={{ padding: '18px 8px', textAlign: 'center' }}>
-                Belum ada percakapan DM masuk dari Webhook.
+                {conversations.length === 0
+                  ? 'Belum ada percakapan DM masuk dari Webhook.'
+                  : 'Tidak ada percakapan yang cocok dengan filter ini.'}
               </p>
             ) : (
-              conversations.map((c) => (
-                <button
-                  key={c.id}
-                  className={`thread-item ${c.id === selectedId ? 'active' : ''}`.trim()}
-                  type="button"
-                  onClick={() => setSelectedId(c.id)}
-                >
-                  <div className="thread-top">
-                    <span className="thread-user">{c.participantUsername || c.participantId}</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                      {c.unreadCount > 0 && <span className="badge badge-blue">{c.unreadCount}</span>}
-                      <span className="thread-time">
-                        {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
+              displayedConversations.map((c) => {
+                const tagColor = COLOR_MAP[threadColors[c.id]];
+                const isCardPickerOpen = colorPickerTargetId === `card:${c.id}`;
+                return (
+                  <div
+                    key={c.id}
+                    className={`thread-item ${c.id === selectedId ? 'active' : ''}`.trim()}
+                    style={
+                      tagColor
+                        ? {
+                            borderLeft: `3px solid ${tagColor.hex}`,
+                            background: c.id === selectedId ? undefined : `${tagColor.hex}12`
+                          }
+                        : undefined
+                    }
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedId(c.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedId(c.id);
+                      }
+                    }}
+                  >
+                    <div className="thread-top">
+                      <span className="thread-user-wrap">
+                        {tagColor && (
+                          <span
+                            className="thread-color-dot"
+                            style={{ background: tagColor.hex }}
+                            title={`Ditandai: ${tagColor.label}`}
+                          />
+                        )}
+                        <span className="thread-user">{c.participantUsername || c.participantId}</span>
                       </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                        {c.unreadCount > 0 && <span className="badge badge-blue">{c.unreadCount}</span>}
+                        <span className="thread-time">
+                          {c.lastMessageAt ? new Date(c.lastMessageAt).toLocaleTimeString('id-ID') : ''}
+                        </span>
+                        <button
+                          type="button"
+                          className="thread-color-trigger"
+                          title="Tandai warna (Mejikuhibiniu)"
+                          aria-label={`Tandai warna ${c.participantUsername || c.participantId}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setColorPickerTargetId((prev) => (prev === `card:${c.id}` ? '' : `card:${c.id}`));
+                          }}
+                        >
+                          <i
+                            className={tagColor ? 'ri-bookmark-fill' : 'ri-bookmark-line'}
+                            style={tagColor ? { color: tagColor.hex } : undefined}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
                     </div>
+                    <div className="thread-snippet">{c.lastMessagePreview || '(Lampiran)'}</div>
+                    {isCardPickerOpen && (
+                      <div className="thread-inline-palette" onClick={(e) => e.stopPropagation()}>
+                        {MEJIKUHIBINIU_COLORS.map((col) => (
+                          <button
+                            key={col.id}
+                            type="button"
+                            title={col.label}
+                            className={`color-swatch-btn ${threadColors[c.id] === col.id ? 'active' : ''}`.trim()}
+                            style={{ background: col.hex }}
+                            onClick={() => setConversationColor(c.id, col.id)}
+                          />
+                        ))}
+                        {tagColor && (
+                          <button
+                            type="button"
+                            className="color-clear-btn"
+                            title="Hapus tanda warna"
+                            onClick={() => setConversationColor(c.id, '')}
+                          >
+                            &times;
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {c.handoverStatus === 'HUMAN' && (
+                      <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
+                        <span className="badge badge-amber">Manual Admin</span>
+                      </div>
+                    )}
                   </div>
-                  <div className="thread-snippet">{c.lastMessagePreview || '(Lampiran)'}</div>
-                  {c.handoverStatus === 'HUMAN' && (
-                    <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
-                      <span className="badge badge-amber">Manual Admin</span>
-                    </div>
-                  )}
-                </button>
-              ))
+                );
+              })
             )}
           </div>
         </section>
@@ -675,7 +893,48 @@ export default function InboxPage() {
                   : 'Riwayat sementara akan muncul saat pesan masuk melalui Webhook.'}
               </span>
             </div>
-            <div className="action-row">
+            <div className="action-row" style={{ position: 'relative' }}>
+              {detail && (
+                <button
+                  className="btn-ghost"
+                  type="button"
+                  title="Tandai warna (Mejikuhibiniu)"
+                  onClick={() =>
+                    setColorPickerTargetId((prev) => (prev === 'header' ? '' : 'header'))
+                  }
+                >
+                  {activeDetailColor ? (
+                    <span className="thread-color-dot" style={{ background: activeDetailColor.hex }} />
+                  ) : (
+                    <i className="ri-palette-line" aria-hidden="true" />
+                  )}
+                  <span>{activeDetailColor ? activeDetailColor.label : 'Warna'}</span>
+                </button>
+              )}
+              {detail && colorPickerTargetId === 'header' && (
+                <div className="header-color-popover" role="dialog" aria-label="Pilih warna Mejikuhibiniu">
+                  {MEJIKUHIBINIU_COLORS.map((col) => (
+                    <button
+                      key={col.id}
+                      type="button"
+                      title={col.label}
+                      className={`color-swatch-btn ${threadColors[detail.id] === col.id ? 'active' : ''}`.trim()}
+                      style={{ background: col.hex }}
+                      onClick={() => setConversationColor(detail.id, col.id)}
+                    />
+                  ))}
+                  {activeDetailColor && (
+                    <button
+                      type="button"
+                      className="color-clear-btn"
+                      title="Hapus tanda warna"
+                      onClick={() => setConversationColor(detail.id, '')}
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+              )}
               <button
                 className="btn-ghost"
                 type="button"

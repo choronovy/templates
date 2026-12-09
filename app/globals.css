@@ -2098,7 +2098,7 @@ img {
    ========================================================================== */
 .inbox-layout {
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: 290px 1fr;
   gap: 16px;
   height: calc(100dvh - 208px);
   min-height: 410px;
@@ -2114,6 +2114,149 @@ img {
   height: 100%;
 }
 
+.inbox-panel-tabs {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 2px;
+}
+
+.inbox-panel-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -3px;
+  transition: color var(--trans-fast), border-color var(--trans-fast);
+}
+
+.inbox-panel-tab:hover {
+  color: var(--text-primary);
+}
+
+.inbox-panel-tab.active {
+  color: var(--text-accent);
+  border-bottom-color: var(--brand-cyan-light);
+}
+
+.inbox-tab-dot {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.color-filter-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.color-filter-all {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.color-filter-all.active {
+  background: var(--tag-bg);
+  color: var(--text-accent);
+}
+
+.color-swatch-btn {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  flex-shrink: 0;
+  transition: transform var(--trans-fast), box-shadow var(--trans-fast);
+}
+
+.color-swatch-btn:hover {
+  transform: scale(1.15);
+}
+
+.color-swatch-btn.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--brand-cyan-light);
+}
+
+.color-clear-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: var(--tag-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.thread-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.thread-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 3px 6px;
+  border-radius: 6px;
+  transition: background var(--trans-fast), color var(--trans-fast);
+}
+
+.thread-sort-btn:hover {
+  background: var(--tag-bg);
+  color: var(--text-primary);
+}
+
+.thread-sort-arrows {
+  display: inline-flex;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.thread-sort-arrows .active {
+  color: var(--text-accent);
+  font-weight: 800;
+}
+
+.thread-sort-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 .thread-list {
   display: flex;
   flex-direction: column;
@@ -2126,6 +2269,7 @@ img {
 .thread-item {
   width: 100%;
   text-align: left;
+  cursor: pointer;
   padding: 9px 11px;
   border-radius: 10px;
   background: var(--bg-surface);
@@ -2134,6 +2278,59 @@ img {
   flex-direction: column;
   gap: 3px;
   transition: all var(--trans-fast);
+}
+
+.thread-user-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.thread-color-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.thread-color-trigger {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 2px;
+  border-radius: 4px;
+  transition: color var(--trans-fast);
+}
+
+.thread-color-trigger:hover {
+  color: var(--text-primary);
+}
+
+.thread-inline-palette {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-top: 4px;
+  border-radius: 8px;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-subtle);
+}
+
+.header-color-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-lg);
 }
 
 .thread-item:hover {

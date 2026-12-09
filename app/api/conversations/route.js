@@ -24,19 +24,29 @@ export async function GET(request) {
     include: {
       instagramAccount: {
         select: { id: true, username: true, connectionStatus: true }
+      },
+      messages: {
+        select: { direction: true },
+        orderBy: { createdAt: 'desc' },
+        take: 1
       }
     },
     orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }]
   });
 
+  const mapped = conversations.map(({ messages, ...rest }) => ({
+    ...rest,
+    lastMessageDirection: messages?.[0]?.direction || null
+  }));
+
   const filtered = q
-    ? conversations.filter(
+    ? mapped.filter(
         (c) =>
           (c.participantUsername || '').toLowerCase().includes(q) ||
           c.participantId.toLowerCase().includes(q) ||
           (c.lastMessagePreview || '').toLowerCase().includes(q)
       )
-    : conversations;
+    : mapped;
 
   return Response.json(
     { conversations: filtered },
