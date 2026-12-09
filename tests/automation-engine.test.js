@@ -157,3 +157,65 @@ test('automation engine honors human handover, stopAutomation, and fallback repl
   assert.equal(fallbackDecision.action, 'SEND_FALLBACK_REPLY');
   assert.equal(fallbackDecision.replyText, 'Mohon tunggu balasan admin kami.');
 });
+
+test('automation engine sends welcome greeting on first-time DM when enabled', () => {
+  const account = { connectionStatus: 'CONNECTED' };
+  const rules = [
+    {
+      id: 'price',
+      name: 'Harga',
+      channel: 'DM',
+      matchType: 'CONTAINS',
+      keywords: ['harga'],
+      replyText: 'Daftar harga kami...',
+      priority: 10,
+      isActive: true,
+      conditions: []
+    }
+  ];
+
+  // First DM triggers welcome greeting even before keyword rules
+  const firstDmDefault = evaluateAutomationDecision({
+    messageText: 'P',
+    rules,
+    settings: { isBotEnabled: true, isAutoReplyEnabled: true },
+    account,
+    conversation: { handoverStatus: 'BOT' },
+    isFirstDm: true
+  });
+  assert.equal(firstDmDefault.action, 'SEND_WELCOME_REPLY');
+  assert.equal(firstDmDefault.reason, 'FIRST_DM_GREETING');
+  assert.ok(firstDmDefault.replyText.includes('Halo'));
+
+  // Custom welcome greeting from settings
+  const firstDmCustom = evaluateAutomationDecision({
+    messageText: 'Halo kak',
+    rules,
+    settings: {
+      isBotEnabled: true,
+      isAutoReplyEnabled: true,
+      businessHoursJson: { welcomeEnabled: true, welcomeReply: 'Selamat datang di toko kami!' }
+    },
+    account,
+    conversation: { handoverStatus: 'BOT' },
+    isFirstDm: true
+  });
+  assert.equal(firstDmCustom.action, 'SEND_WELCOME_REPLY');
+  assert.equal(firstDmCustom.replyText, 'Selamat datang di toko kami!');
+
+  // Subsequent DM evaluates rules normally
+  const secondDm = evaluateAutomationDecision({
+    messageText: 'harga berapa?',
+    rules,
+    settings: {
+      isBotEnabled: true,
+      isAutoReplyEnabled: true,
+      businessHoursJson: { welcomeEnabled: true, welcomeReply: 'Selamat datang di toko kami!' }
+    },
+    account,
+    conversation: { handoverStatus: 'BOT' },
+    isFirstDm: false
+  });
+  assert.equal(secondDm.action, 'SEND_RULE_REPLY');
+  assert.equal(secondDm.rule.id, 'price');
+});

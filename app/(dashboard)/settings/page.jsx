@@ -13,6 +13,8 @@ const WEEKDAYS = [
   { id: 0, label: 'Min' }
 ];
 
+const DEFAULT_WELCOME_TEXT = 'Halo kak! Terima kasih sudah menghubungi kami. Ada yang bisa kami bantu hari ini?';
+
 export default function SettingsPage() {
   const { showToast } = useToast();
   const [accounts, setAccounts] = useState([]);
@@ -22,6 +24,8 @@ export default function SettingsPage() {
 
   const [isBotEnabled, setIsBotEnabled] = useState(true);
   const [isAutoReplyEnabled, setIsAutoReplyEnabled] = useState(true);
+  const [welcomeEnabled, setWelcomeEnabled] = useState(true);
+  const [welcomeReply, setWelcomeReply] = useState(DEFAULT_WELCOME_TEXT);
   const [defaultReply, setDefaultReply] = useState('');
   const [fallbackReply, setFallbackReply] = useState('');
   const [businessHoursEnabled, setBusinessHoursEnabled] = useState(false);
@@ -53,6 +57,8 @@ export default function SettingsPage() {
           if (s) {
             setIsBotEnabled(Boolean(s.isBotEnabled));
             setIsAutoReplyEnabled(Boolean(s.isAutoReplyEnabled));
+            setWelcomeEnabled(s.businessHoursJson?.welcomeEnabled !== false);
+            setWelcomeReply(s.businessHoursJson?.welcomeReply || DEFAULT_WELCOME_TEXT);
             setDefaultReply(s.defaultReply || '');
             setFallbackReply(s.fallbackReply || '');
             setBusinessHoursEnabled(Boolean(s.businessHoursEnabled));
@@ -99,7 +105,13 @@ export default function SettingsPage() {
           defaultReply,
           fallbackReply,
           businessHoursEnabled,
-          businessHoursJson: { start: bhStart, end: bhEnd, days: bhDays },
+          businessHoursJson: {
+            start: bhStart,
+            end: bhEnd,
+            days: bhDays,
+            welcomeEnabled,
+            welcomeReply: welcomeReply.trim() || DEFAULT_WELCOME_TEXT
+          },
           timezone,
           minDelaySeconds: Number(minDelaySeconds),
           maxRepliesPerHour: Number(maxRepliesPerHour),
@@ -339,6 +351,26 @@ export default function SettingsPage() {
                     ))}
                   </div>
                 </div>
+              )}
+            </div>
+
+            <div className="form-group full">
+              <label className="login-check" style={{ marginBottom: '8px' }}>
+                <input
+                  type="checkbox"
+                  checked={welcomeEnabled}
+                  onChange={(e) => setWelcomeEnabled(e.target.checked)}
+                />
+                <span>Kirim Sapaan Otomatis saat Pelanggan DM Pertama Kali</span>
+              </label>
+              {welcomeEnabled && (
+                <textarea
+                  id="settingWelcomeReply"
+                  className="form-textarea"
+                  placeholder={DEFAULT_WELCOME_TEXT}
+                  value={welcomeReply}
+                  onChange={(e) => setWelcomeReply(e.target.value)}
+                />
               )}
             </div>
 
