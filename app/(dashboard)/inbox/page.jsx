@@ -22,6 +22,12 @@ export default function InboxPage() {
   const [msgType, setMsgType] = useState('TEXT');
   const [replyText, setReplyText] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
+  const [mediaMenuOpen, setMediaMenuOpen] = useState(false);
+  const [mediaFileName, setMediaFileName] = useState('');
+  const [mediaPreviewUrl, setMediaPreviewUrl] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [manualMediaType, setManualMediaType] = useState('IMAGE');
+  const [manualMediaUrl, setManualMediaUrl] = useState('');
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrTitle, setQrTitle] = useState('');
@@ -31,6 +37,8 @@ export default function InboxPage() {
 
   const threadBoxRef = useRef(null);
   const replyInputRef = useRef(null);
+  const mediaFileInputRef = useRef(null);
+  const uploadPromiseRef = useRef(null);
   const prevMsgCountRef = useRef(0);
   const prevSelectedRef = useRef('');
   const pollBusyRef = useRef(false);
@@ -271,16 +279,151 @@ export default function InboxPage() {
     }
   }
 
+  function clearMediaAttachment() {
+    if (mediaPreviewUrl && mediaPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(mediaPreviewUrl);
+    }
+    uploadPromiseRef.current = null;
+    setMsgType('TEXT');
+    setMediaUrl('');
+    setMediaFileName('');
+    setMediaPreviewUrl('');
+    setManualMediaUrl('');
+    setUploadingMedia(false);
+    if (mediaFileInputRef.current) mediaFileInputRef.current.value = '';
+  }
+
+  async function uploadMediaFile(file) {
+    // Try direct browser PUT to presigned R2 URL first (saves server RAM/bandwidth)
+    const presignRes = await fetch('/api/inbox/media', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: file.name,
+        contentType: file.type,
+        size: file.size
+      })
+    });
+    const presignData = await presignRes.json().catch(() => ({}));
+    if (!presignRes.ok) {
+      throw new Error(presignData.error || 'Gagal menyiapkan upload media.');
+    }
+
+    if (presignData.uploadUrl && presignData.publicUrl) {
+      try {
+        const putRes = await fetch(presignData.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': presignData.contentType || file.type },
+          body: file
+        });
+        if (putRes.ok) {
+          return { publicUrl: presignData.publicUrl, mediaType: presignData.mediaType };
+        }
+      } catch (_) {
+        // Fallback to server-side proxy upload if browser CORS blocks direct R2 PUT
+      }
+    }
+
+    const fd = new FormData();
+    fd.append('file', file);
+    const proxyRes = await fetch('/api/inbox/media', {
+      method: 'POST',
+      body: fd
+    });
+    const proxyData = await proxyRes.json().catch(() => ({}));
+    if (!proxyRes.ok || !proxyData.publicUrl) {
+      throw new Error(proxyData.error || 'Gagal mengunggah media.');
+    }
+    return { publicUrl: proxyData.publicUrl, mediaType: proxyData.mediaType };
+  }
+
+  async function handlePickMediaFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const isVideo = String(file.type || '').toLowerCase().startsWith('video/');
+    const isImage = String(file.type || '').toLowerCase().startsWith('image/');
+    if (!isImage && !isVideo) {
+      showToast('Pilih file foto (JPG/PNG/WebP/GIF) atau video (MP4/MOV/WebM).', 'ri-error-warning-line');
+      return;
+    }
+
+    const maxBytes = isVideo ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      showToast(
+        isVideo ? 'Ukuran video maksimal 25 MB.' : 'Ukuran foto maksimal 8 MB.',
+        'ri-error-warning-line'
+      );
+      return;
+    }
+
+    if (mediaPreviewUrl && mediaPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(mediaPreviewUrl);
+    }
+
+    const localBlobUrl = URL.createObjectURL(file);
+    setMsgType(isVideo ? 'VIDEO' : 'IMAGE');
+    setMediaFileName(file.name);
+    setMediaPreviewUrl(localBlobUrl);
+    setMediaUrl('');
+    setMediaMenuOpen(false);
+    setUploadingMedia(true);
+
+    const task = uploadMediaFile(file)
+      .then((res) => {
+        setMediaUrl(res.publicUrl);
+        setMsgType(res.mediaType || (isVideo ? 'VIDEO' : 'IMAGE'));
+        return res;
+      })
+      .catch((err) => {
+        showToast(err?.message || 'Gagal mengunggah media.', 'ri-error-warning-line');
+        clearMediaAttachment();
+        return null;
+      })
+      .finally(() => {
+        setUploadingMedia(false);
+      });
+
+    uploadPromiseRef.current = task;
+  }
+
+  function handleAttachManualUrl() {
+    const url = manualMediaUrl.trim();
+    if (!url) return;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:') {
+        showToast('URL media harus menggunakan HTTPS.', 'ri-error-warning-line');
+        return;
+      }
+    } catch (_) {
+      showToast('Format URL media tidak valid.', 'ri-error-warning-line');
+      return;
+    }
+    if (mediaPreviewUrl && mediaPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(mediaPreviewUrl);
+    }
+    setMsgType(manualMediaType);
+    setMediaUrl(url);
+    setMediaPreviewUrl(url);
+    setMediaFileName(url.split('/').pop()?.split('?')[0] || (manualMediaType === 'VIDEO' ? 'Video' : 'Foto'));
+    setManualMediaUrl('');
+    setMediaMenuOpen(false);
+  }
+
   async function handleSendReply(e) {
     e.preventDefault();
     const target = detail;
     if (!target) return;
 
-    const curType = msgType;
-    const cleanText = curType === 'TEXT' ? replyText.trim() : '';
-    const cleanMedia = curType === 'TEXT' ? '' : mediaUrl.trim();
+    let curType = msgType;
+    const cleanText = replyText.trim();
+    let cleanMedia = curType === 'TEXT' ? '' : mediaUrl.trim();
+    const previewRef = mediaPreviewUrl || cleanMedia;
+    const pendingUpload = curType !== 'TEXT' && !cleanMedia ? uploadPromiseRef.current : null;
+
     if (curType === 'TEXT' && !cleanText) return;
-    if (curType !== 'TEXT' && !cleanMedia) return;
+    if (curType !== 'TEXT' && !cleanMedia && !pendingUpload) return;
 
     const tempId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const nowIso = new Date().toISOString();
@@ -289,7 +432,7 @@ export default function InboxPage() {
       direction: 'OUTGOING',
       messageType: curType,
       messageText: cleanText || null,
-      mediaReference: cleanMedia || null,
+      mediaReference: previewRef || cleanMedia || null,
       deliveryStatus: 'SENT',
       createdAt: nowIso
     };
@@ -300,13 +443,26 @@ export default function InboxPage() {
     ];
 
     setReplyText('');
-    setMediaUrl('');
     setSlashDismissed(true);
+    setMediaMenuOpen(false);
+    uploadPromiseRef.current = null;
+    setMsgType('TEXT');
+    setMediaUrl('');
+    setMediaFileName('');
+    setMediaPreviewUrl('');
+    setManualMediaUrl('');
+    setUploadingMedia(false);
+    if (mediaFileInputRef.current) mediaFileInputRef.current.value = '';
+
     setMessages((prev) => [...prev, optimisticMsg]);
     setConversations((prev) =>
       prev.map((c) =>
         c.id === target.id
-          ? { ...c, lastMessagePreview: cleanText || `[${curType}]`, lastMessageAt: nowIso }
+          ? {
+              ...c,
+              lastMessagePreview: cleanText || (curType === 'VIDEO' ? '[Video]' : '[Foto]'),
+              lastMessageAt: nowIso
+            }
           : c
       )
     );
@@ -314,10 +470,25 @@ export default function InboxPage() {
       if (threadBoxRef.current) {
         threadBoxRef.current.scrollTop = threadBoxRef.current.scrollHeight;
       }
-      if (curType === 'TEXT') replyInputRef.current?.focus();
+      replyInputRef.current?.focus();
     });
 
     try {
+      if (!cleanMedia && pendingUpload) {
+        const uploaded = await pendingUpload;
+        if (!uploaded?.publicUrl) {
+          pendingOptimisticRef.current = pendingOptimisticRef.current.filter((p) => p.tempId !== tempId);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === tempId ? { ...m, deliveryStatus: 'FAILED', errorMessage: 'Upload media gagal.' } : m
+            )
+          );
+          return;
+        }
+        cleanMedia = uploaded.publicUrl;
+        curType = uploaded.mediaType || curType;
+      }
+
       const res = await fetch(`/api/conversations/${target.id}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -337,6 +508,10 @@ export default function InboxPage() {
           prev.map((m) => (m.id === tempId ? { ...m, deliveryStatus: 'FAILED', errorMessage: errMsg } : m))
         );
         return;
+      }
+
+      if (previewRef && previewRef.startsWith('blob:')) {
+        URL.revokeObjectURL(previewRef);
       }
 
       if (data.message) {
@@ -544,15 +719,23 @@ export default function InboxPage() {
                   </span>
                   {m.messageText && <div>{m.messageText}</div>}
                   {m.mediaReference && (
-                    <div style={{ marginTop: '6px' }}>
-                      <a
-                        href={m.mediaReference}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: 'var(--text-accent)', textDecoration: 'underline', fontSize: '0.78rem' }}
-                      >
-                        Referensi {m.messageType} (tautan eksternal sementara)
-                      </a>
+                    <div className="chat-media-wrap">
+                      {m.messageType === 'IMAGE' ? (
+                        <a href={m.mediaReference} target="_blank" rel="noopener noreferrer">
+                          <img src={m.mediaReference} alt="Lampiran foto" className="chat-media-img" loading="lazy" />
+                        </a>
+                      ) : m.messageType === 'VIDEO' ? (
+                        <video src={m.mediaReference} controls preload="metadata" className="chat-media-video" />
+                      ) : (
+                        <a
+                          href={m.mediaReference}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--text-accent)', textDecoration: 'underline', fontSize: '0.78rem' }}
+                        >
+                          Referensi {m.messageType} (tautan eksternal sementara)
+                        </a>
+                      )}
                     </div>
                   )}
                   {m.errorMessage && (
@@ -614,50 +797,128 @@ export default function InboxPage() {
               </div>
             )}
 
-            <select
-              className="form-select"
-              style={{ width: '115px' }}
-              value={msgType}
-              onChange={(e) => setMsgType(e.target.value)}
-              disabled={!detail}
-              aria-label="Jenis pesan"
-            >
-              <option value="TEXT">Teks</option>
-              <option value="IMAGE">Gambar</option>
-              <option value="VIDEO">Video</option>
-            </select>
-
-            {msgType === 'TEXT' ? (
-              <input
-                ref={replyInputRef}
-                id="inboxReplyInput"
-                className="form-input"
-                style={{ flex: 1, minWidth: '180px' }}
-                type="text"
-                placeholder="Ketik balasan atau / untuk Quick Reply..."
-                autoComplete="off"
-                value={replyText}
-                onChange={(e) => {
-                  setReplyText(e.target.value);
-                  setSlashDismissed(false);
-                  setSlashIndex(0);
-                }}
-                onKeyDown={handleReplyKeyDown}
-                disabled={!detail}
-                required
-              />
-            ) : (
-              <input
-                className="form-input"
-                style={{ flex: 1, minWidth: '180px' }}
-                type="url"
-                placeholder={`Masukkan URL HTTPS ${msgType === 'IMAGE' ? 'gambar (maks 8MB)' : 'video (maks 25MB)'}...`}
-                value={mediaUrl}
-                onChange={(e) => setMediaUrl(e.target.value)}
-                disabled={!detail}
-                required
-              />
+            {mediaMenuOpen && (
+              <div className="media-picker-menu" role="dialog" aria-label="Lampirkan Foto atau Video">
+                <div className="slash-reply-head">
+                  <span>Kirim Media (Foto maks 8MB • Video maks 25MB)</span>
+                  <button
+                    type="button"
+                    className="login-inline-link"
+                    onClick={() => setMediaMenuOpen(false)}
+                  >
+                    Tutup
+                  </button>
+                </div>
+                <div className="media-picker-body">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => mediaFileInputRef.current?.click()}
+                  >
+                    <i className="ri-upload-2-line" aria-hidden="true" />
+                    <span>Pilih Foto / Video dari Perangkat</span>
+                  </button>
+                  <div className="media-url-row">
+                    <select
+                      className="form-select"
+                      style={{ width: '96px' }}
+                      value={manualMediaType}
+                      onChange={(e) => setManualMediaType(e.target.value)}
+                      aria-label="Jenis media URL"
+                    >
+                      <option value="IMAGE">Foto</option>
+                      <option value="VIDEO">Video</option>
+                    </select>
+                    <input
+                      className="form-input"
+                      type="url"
+                      placeholder="Atau tempel URL HTTPS foto/video..."
+                      value={manualMediaUrl}
+                      onChange={(e) => setManualMediaUrl(e.target.value)}
+                    />
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleAttachManualUrl}>
+                      Pakai
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
+
+            {msgType !== 'TEXT' && (
+              <div className="media-attachment-bar">
+                <div className="media-attachment-info">
+                  {msgType === 'IMAGE' && mediaPreviewUrl ? (
+                    <img src={mediaPreviewUrl} alt="Preview foto" className="media-attachment-thumb" />
+                  ) : (
+                    <div className="media-attachment-thumb media-attachment-video-icon">
+                      <i className="ri-video-line" aria-hidden="true" />
+                    </div>
+                  )}
+                  <div className="media-attachment-meta">
+                    <span className="media-attachment-name">
+                      {mediaFileName || (msgType === 'VIDEO' ? 'Video terlampir' : 'Foto terlampir')}
+                    </span>
+                    <span className="card-desc" style={{ fontSize: '0.72rem' }}>
+                      {uploadingMedia
+                        ? 'Mengunggah media ke Zernio...'
+                        : msgType === 'VIDEO'
+                        ? 'Siap dikirim sebagai Video DM'
+                        : 'Siap dikirim sebagai Foto DM'}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={clearMediaAttachment}
+                  aria-label="Hapus lampiran media"
+                >
+                  <i className="ri-close-line" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            <input
+              ref={mediaFileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
+              hidden
+              onChange={handlePickMediaFile}
+            />
+
+            <button
+              type="button"
+              className={`btn btn-secondary inbox-media-btn ${msgType !== 'TEXT' ? 'active' : ''}`.trim()}
+              disabled={!detail}
+              onClick={() => setMediaMenuOpen((prev) => !prev)}
+              title="Lampirkan foto atau video"
+            >
+              <i className="ri-image-add-line" aria-hidden="true" />
+              <span>Media</span>
+            </button>
+
+            <input
+              ref={replyInputRef}
+              id="inboxReplyInput"
+              className="form-input"
+              style={{ flex: 1, minWidth: '180px' }}
+              type="text"
+              placeholder={
+                msgType !== 'TEXT'
+                  ? 'Tambahkan caption opsional atau langsung klik Kirim...'
+                  : 'Ketik balasan atau / untuk Quick Reply...'
+              }
+              autoComplete="off"
+              value={replyText}
+              onChange={(e) => {
+                setReplyText(e.target.value);
+                setSlashDismissed(false);
+                setSlashIndex(0);
+              }}
+              onKeyDown={handleReplyKeyDown}
+              disabled={!detail}
+              required={msgType === 'TEXT'}
+            />
 
             <button className="btn btn-primary" type="submit" disabled={!detail}>
               <i className="ri-send-plane-fill" aria-hidden="true" />

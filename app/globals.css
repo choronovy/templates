@@ -2345,6 +2345,110 @@ img {
   white-space: nowrap;
 }
 
+.media-picker-menu {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.media-picker-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.media-url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-url-row .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.media-attachment-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+}
+
+.media-attachment-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.media-attachment-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--tag-bg);
+}
+
+.media-attachment-video-icon {
+  display: grid;
+  place-items: center;
+  color: var(--text-accent);
+  font-size: 1.2rem;
+}
+
+.media-attachment-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.media-attachment-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-media-btn {
+  flex-shrink: 0;
+}
+
+.inbox-media-btn.active {
+  border-color: var(--brand-cyan-light);
+  color: var(--text-accent);
+}
+
+.chat-media-wrap {
+  margin-top: 6px;
+}
+
+.chat-media-img,
+.chat-media-video {
+  display: block;
+  max-width: 240px;
+  max-height: 200px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+}
+
 /* ==========================================================================
    Connected Instagram Accounts Grid
    ========================================================================== */
