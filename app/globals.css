@@ -1734,12 +1734,12 @@ img {
   border-radius: 10px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out);
+  transition: border-color var(--trans-fast), background var(--trans-fast);
 }
 
 .recent-conv-item:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-hover);
+  background: var(--bg-surface-elevated);
+  border-color: var(--border-card-hover);
 }
 
 .recent-conv-main {
@@ -2298,6 +2298,62 @@ img {
   padding: 12px;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.qr-saved-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.qr-saved-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.qr-template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.qr-template-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  transition: border-color var(--trans-fast), background var(--trans-fast);
+}
+
+.qr-template-item:hover {
+  border-color: var(--border-card-hover);
+  background: var(--bg-surface-elevated);
+}
+
+.qr-template-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.qr-template-preview {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ==========================================================================

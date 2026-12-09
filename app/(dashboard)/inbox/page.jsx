@@ -301,14 +301,19 @@ export default function InboxPage() {
       showToast('Hubungkan akun Instagram terlebih dahulu.', 'ri-alert-line');
       return;
     }
+    const cleanTitle = qrTitle.trim().replace(/^\/+/, '').replace(/\s+/g, '-');
+    if (cleanTitle.length < 2) {
+      showToast('Shortcut minimal 2 karakter (contoh: sapa).', 'ri-error-warning-line');
+      return;
+    }
     try {
       const res = await fetch('/api/quick-replies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           instagramAccountId: accountId,
-          title: qrTitle,
-          message: qrMessage
+          title: cleanTitle,
+          message: qrMessage.trim()
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -318,7 +323,7 @@ export default function InboxPage() {
       }
       setQrTitle('');
       setQrMessage('');
-      showToast('Quick reply disimpan');
+      showToast(`Template /${cleanTitle} disimpan`);
       await loadQuickRepliesAndAccounts();
     } catch (_) {
       showToast('Gagal menyimpan quick reply.', 'ri-error-warning-line');
@@ -433,9 +438,14 @@ export default function InboxPage() {
               </span>
             </div>
             <div className="action-row">
-              <button className="btn-ghost" type="button" onClick={() => setQrModalOpen(true)}>
+              <button
+                className="btn-ghost"
+                type="button"
+                title="Buat & kelola template balasan cepat (/)"
+                onClick={() => setQrModalOpen(true)}
+              >
                 <i className="ri-chat-quote-line" aria-hidden="true" />
-                <span>Quick Reply</span>
+                <span>Template Reply</span>
               </button>
               {detail && (
                 <button className="btn-ghost" type="button" onClick={handleToggleHandover}>
@@ -597,60 +607,38 @@ export default function InboxPage() {
       <Modal
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
-        title="Quick Replies Tersimpan"
+        title="Template Quick Reply (/)"
         titleId="templateModalTitle"
       >
-        <div className="flow-steps" style={{ marginBottom: '16px' }}>
-          {quickReplies.length === 0 ? (
-            <p className="card-desc">Belum ada quick reply tersimpan di database.</p>
-          ) : (
-            quickReplies.map((qr) => (
-              <div key={qr.id} className="flow-step-box" style={{ justifyContent: 'space-between' }}>
-                <button
-                  type="button"
-                  style={{ textAlign: 'left', flex: 1 }}
-                  onClick={() => {
-                    setMsgType('TEXT');
-                    setReplyText(qr.message);
-                    setQrModalOpen(false);
-                  }}
-                >
-                  <strong>{qr.title}</strong>
-                  <p className="card-desc">{qr.message}</p>
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  style={{ color: 'var(--brand-rose)' }}
-                  onClick={() => handleDeleteQuickReply(qr.id)}
-                  aria-label={`Hapus ${qr.title}`}
-                >
-                  <i className="ri-delete-bin-line" aria-hidden="true" />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
         <form className="form-grid" onSubmit={handleCreateQuickReply}>
           <div className="form-group full">
             <label className="form-label" htmlFor="qrTitleInput">
-              Tambah Quick Reply Baru
+              Shortcut Template (panggil dengan <code>/shortcut</code> di kolom chat)
             </label>
             <input
               id="qrTitleInput"
               className="form-input"
               type="text"
-              placeholder="Shortcut tanpa spasi (misal: sapa -> ketik /sapa di chat)"
+              placeholder="Contoh: sapa, harga, ongkir"
               value={qrTitle}
               onChange={(e) => setQrTitle(e.target.value)}
               required
             />
           </div>
           <div className="form-group full">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label className="form-label" htmlFor="qrMessageInput">
+                Isi Pesan Template
+              </label>
+              <span className="card-desc" style={{ fontSize: '0.72rem' }}>
+                {qrMessage.length}/1000
+              </span>
+            </div>
             <textarea
+              id="qrMessageInput"
               className="form-textarea"
-              placeholder="Isi pesan quick reply..."
+              placeholder="Tulis template balasan di sini agar tidak perlu ketik ulang panjang-panjang..."
+              maxLength={1000}
               value={qrMessage}
               onChange={(e) => setQrMessage(e.target.value)}
               required
@@ -661,10 +649,47 @@ export default function InboxPage() {
               Tutup
             </button>
             <button className="btn btn-primary" type="submit">
-              Simpan Quick Reply
+              Simpan Template
             </button>
           </div>
         </form>
+
+        <div className="qr-saved-section">
+          <div className="qr-saved-title">Template Tersimpan ({quickReplies.length})</div>
+          <div className="qr-template-list">
+            {quickReplies.length === 0 ? (
+              <p className="card-desc">Belum ada template tersimpan. Buat di atas lalu ketik / di chat.</p>
+            ) : (
+              quickReplies.map((qr) => {
+                const cleanCmd = String(qr.title || '').replace(/^\/+/, '');
+                return (
+                  <div key={qr.id} className="qr-template-item">
+                    <button
+                      type="button"
+                      className="qr-template-pick"
+                      onClick={() => {
+                        applyQuickReply(qr);
+                        setQrModalOpen(false);
+                      }}
+                    >
+                      <span className="slash-reply-cmd">/{cleanCmd}</span>
+                      <span className="qr-template-preview">{qr.message}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      style={{ color: 'var(--brand-rose)', flexShrink: 0 }}
+                      onClick={() => handleDeleteQuickReply(qr.id)}
+                      aria-label={`Hapus /${cleanCmd}`}
+                    >
+                      <i className="ri-delete-bin-line" aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
       </Modal>
     </>
   );
