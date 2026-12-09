@@ -219,20 +219,26 @@ export default function InboxPage() {
     return () => clearInterval(interval);
   }, [accounts, loadConversations, loadThread, runZernioSync, selectedId]);
 
-  // Smart auto-scroll on new messages or thread switch
+  // Scroll to bottom once a thread finishes loading, or when new messages arrive near bottom
   useEffect(() => {
     const el = threadBoxRef.current;
-    if (!el) return;
+    if (!el || loadingThread || !selectedId || detail?.id !== selectedId) return;
+
     const switchedThread = prevSelectedRef.current !== selectedId;
     const newArrived = messages.length > prevMsgCountRef.current;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
 
     if (switchedThread || (newArrived && nearBottom)) {
       el.scrollTop = el.scrollHeight;
+      requestAnimationFrame(() => {
+        if (threadBoxRef.current) {
+          threadBoxRef.current.scrollTop = threadBoxRef.current.scrollHeight;
+        }
+      });
     }
     prevSelectedRef.current = selectedId;
     prevMsgCountRef.current = messages.length;
-  }, [messages, selectedId]);
+  }, [messages, selectedId, loadingThread, detail?.id]);
 
   async function handleToggleHandover() {
     if (!detail) return;
